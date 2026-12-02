@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, presets, roblox, storage, templates
+from . import __version__, logo, presets, roblox, storage, templates
 
 WEB_DIR = Path(__file__).parent / "web"
 MAX_BODY = 64 * 1024 * 1024  # 64 MiB – reicht für große Ebenen-Stapel
@@ -123,6 +123,7 @@ class _Handler(BaseHTTPRequestHandler):
                     "version": __version__,
                     "templates": templates.TEMPLATES,
                     "presets": presets.PRESETS,
+                    "logos": logo.LOGOS,
                     "palette": [{"hex": h, "name": n} for h, n in presets.PALETTE],
                     "home": str(storage.home()),
                     "pixelsPerStud": templates.PIXELS_PER_STUD,

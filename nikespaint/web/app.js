@@ -82,6 +82,7 @@ async function boot() {
     return toast('Server nicht erreichbar: ' + e.message, true);
   }
   $('#verTag').textContent = 'v' + S.cfg.version;
+  Paint.setLogos(S.cfg.logos);
   buildPalette();
   bindUI();
   await refreshSkins();

@@ -360,6 +360,36 @@ const Paint = (() => {
     return rgbaToHex(d[0], d[1], d[2], d[3]);
   }
 
+  /* ───────────── Aufnäher (indizierte Pixeldaten) ───────────── */
+  const LOGOS = {};
+  const LOGO_CACHE = {};
+
+  function setLogos(obj) {
+    Object.assign(LOGOS, obj || {});
+    for (const k of Object.keys(LOGO_CACHE)) delete LOGO_CACHE[k];
+  }
+
+  function logoCanvas(name) {
+    if (LOGO_CACHE[name]) return LOGO_CACHE[name];
+    const d = LOGOS[name];
+    if (!d) return null;
+    const c = makeCanvas(d.w, d.h);
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(d.w, d.h);
+    const pal = d.palette.map(hexToRGBA);
+    for (let y = 0; y < d.h; y++) {
+      const row = d.rows[y] || '';
+      for (let x = 0; x < d.w; x++) {
+        const [r, g, b, a] = pal[parseInt(row[x] || '0', 36)] || [0, 0, 0, 0];
+        const o = (y * d.w + x) * 4;
+        img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = a;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    LOGO_CACHE[name] = c;
+    return c;
+  }
+
   /* ───────────── Vorlagen-Operationen (fertige Designs) ───────────── */
   function applyPreset(doc, preset, layer) {
     const ctx = (layer || doc.active).ctx;
@@ -493,6 +523,18 @@ const Paint = (() => {
         break;
       }
 
+      case 'pix': {                         // Aufnäher, hart skaliert
+        const c = logoCanvas(op.logo);
+        if (!c) break;
+        const sc = op.scale || 1;
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = op.alpha ?? 1;
+        ctx.drawImage(c, 0, 0, c.width, c.height,
+                      op.x, op.y, c.width * sc, c.height * sc);
+        ctx.globalAlpha = 1;
+        break;
+      }
+
       case 'grad': {                        // linearer Verlauf, auch für Schattierung
         const g = ctx.createLinearGradient(op.from[0], op.from[1], op.to[0], op.to[1]);
         for (const [pos, c] of op.stops) g.addColorStop(pos, css(c));
@@ -506,6 +548,6 @@ const Paint = (() => {
     }
   }
 
-  return { Doc, Layer, Brush, hexToRGBA, rgbaToHex, makeCanvas, pickColor, applyPreset,
+  return { Doc, Layer, Brush, setLogos, hexToRGBA, rgbaToHex, makeCanvas, pickColor, applyPreset,
            buildMirrorMap };
 })();

@@ -349,6 +349,11 @@ def _vbars(target, x, y, w, h, gap, count, color):
             "gap": gap, "count": count, "color": color}
 
 
+def _patch(face, x, y, name="science", scale=1):
+    """Aufnäher des Scientific Department (Pixeldaten aus nikespaint/logo.py)."""
+    return {"t": "pix", "target": face, "x": x, "y": y, "logo": name, "scale": scale}
+
+
 def _ao(target, color="#00000030", d=12):
     """Weiche Kantenabdunklung – gibt jeder Fläche Tiefe."""
     return {"t": "ao", "target": target, "color": color, "d": d}
@@ -443,8 +448,8 @@ CORVANE_PRESETS: list[dict] = [
         "type": "shirt",
         "group": GRP,
         "label": "Service Dress · Zone A",
-        "desc": "Dienstkleidung ohne Containment: Zweireiher-Revers, Hemd mit "
-                "Krawatte, Brusttasche, Ausweis am Revers.",
+        "desc": "Dienstkleidung ohne Containment: Kerbrevers, Hemd mit "
+                "gestreifter Krawatte, Brust- und Pattentaschen.",
         "ops": _flat(
             [
                 _f("all", SD),
@@ -489,12 +494,7 @@ CORVANE_PRESETS: list[dict] = [
                 _stitch("torso_front", 83, 90, 36, "#4a515a", on=3, off=3),
                 _r("torso_front", 0, 120, 128, 8, SD_D),
                 _stitch("torso_front", 2, 119, 124, "#4a515a", on=4, off=4),
-                # Anstecker in den Hausfarben am Revers
-                _r("torso_front", 36, 32, 11, 11, "#1f242a"),
-                _r("torso_front", 37, 33, 9, 9, CRV_RED),
-                _r("torso_front", 37, 33, 9, 4, "#f2f4f6"),
             ],
-            _badge("torso_front", 90, 46),
             _folds("torso_front", [104]),
             [
                 # Rücken
@@ -518,9 +518,6 @@ CORVANE_PRESETS: list[dict] = [
                 # Ärmel
                 _shadeV(LIMBS, 64, 128),
                 _stitch(LIMBS, 2, 6, 60, "#484f57", on=4, off=4),
-                _r(LIMBS, 0, 16, 64, 8, CRV_RED),
-                _r(LIMBS, 0, 24, 64, 2, SHIRT_W),
-                _r(LIMBS, 0, 14, 64, 2, "#7e211c"),
             ],
             _folds(["right_f", "right_b", "left_f", "left_b"], [58, 70], 64),
             [
@@ -531,6 +528,7 @@ CORVANE_PRESETS: list[dict] = [
                 _e(["right_r", "left_l"], 46, 102, 6, 6, "#20252a"),
                 _e(["right_r", "left_l"], 46, 93, 6, 6, "#20252a"),
                 _f(LIMB_BOTTOM, SKIN_HAND),
+                _patch("torso_front", 10, 56, "science_sm"),
                 _f(LIMB_TOP, SD_L),
                 _ao("all", "#00000038", 11),
             ],
@@ -599,8 +597,8 @@ CORVANE_PRESETS: list[dict] = [
         "type": "shirt",
         "group": GRP,
         "label": "Gown · Zone B",
-        "desc": "Isolationskittel CL-2: hinten offen mit Bindebändern, "
-                "Strickbündchen, blaue Nitrilhandschuhe, Zonenmarke B.",
+        "desc": "Isolationskittel CL-2: hinten offen mit Bindebändern und "
+                "Schleife, Strickbündchen, blaue Nitrilhandschuhe.",
         "ops": _flat(
             [
                 _f("all", GOWN),
@@ -619,8 +617,6 @@ CORVANE_PRESETS: list[dict] = [
                 _r("torso_front", 0, 116, 128, 12, GOWN_D),
                 _stitch("torso_front", 2, 115, 124, "#a8822e", on=4, off=4),
             ],
-            _zonemark("torso_front", 12, 22, CRV_RED, L_B),
-            _badge("torso_front", 88, 40),
             _folds("torso_front", [66, 92]),
             [
                 # Rücken: offen, Kasack sichtbar, Bindebänder
@@ -672,6 +668,7 @@ CORVANE_PRESETS: list[dict] = [
                       (0, 106), (0, 128)),
                 _f(LIMB_BOTTOM, GLOVE_B),
                 _e(LIMB_BOTTOM, 14, 14, 36, 36, GLOVE_B_D),
+                _patch("torso_front", 12, 24),
                 _f(LIMB_TOP, GOWN_L),
                 _ao("all", "#00000030", 11),
             ],
@@ -751,15 +748,10 @@ CORVANE_PRESETS: list[dict] = [
                 # Schulter- und Seitennähte
                 _stitch("torso_front", 2, 18, 50, CS_DD, on=4, off=4),
                 _stitch("torso_front", 76, 18, 50, CS_DD, on=4, off=4),
-                # Trageriemen für den Ausweis
-                _poly("torso_front", [[86, 0], [96, 0], [92, 44], [84, 44]], "#cbd1d3"),
-                _r("torso_front", 82, 42, 20, 6, "#b3babd"),
                 # Gummizug in der Taille
                 _r(TORSO_WALL, 0, 98, 128, 10, CS_D),
                 _vbars(TORSO_WALL, 0, 98, 2, 10, 2, 32, CS_DD),
             ],
-            _zonemark("torso_front", 14, 24, CRV_RED, L_C),
-            _badge("torso_front", 82, 48),
             _folds("torso_front", [64, 84, 112]),
             [
                 # Rücken mit Gebläseeinheit (PAPR)
@@ -796,8 +788,6 @@ CORVANE_PRESETS: list[dict] = [
                 # Ärmel
                 _shadeV(LIMBS, 64, 128, "#ffffff1a", "#00000020"),
                 _stitch(LIMBS, 2, 10, 60, CS_DD, on=4, off=4),
-                _r(LIMBS, 0, 16, 64, 7, CRV_RED),
-                _r(LIMBS, 0, 23, 64, 2, "#f4f6f8"),
             ],
             _folds(LIMBS, [48, 62, 78], 64),
             [
@@ -816,6 +806,8 @@ CORVANE_PRESETS: list[dict] = [
                       (0, 106), (0, 128)),
                 _f(LIMB_BOTTOM, GLOVE_B),
                 _e(LIMB_BOTTOM, 12, 12, 40, 40, GLOVE_B_D),
+                _patch("torso_front", 12, 26),
+                _patch("torso_back", 14, 32),
                 _f(LIMB_TOP, "#f4f6f6"),
                 _ao("all", "#0000002e", 11),
             ],
@@ -869,8 +861,8 @@ CORVANE_PRESETS: list[dict] = [
         "group": GRP,
         "label": "Pressure Suit · Zone D",
         "desc": "Überdruckanzug CL-4 nach Referenz: diagonaler Einstiegs-"
-                "Reißverschluss, Rundplakette, Luftkupplung am Rücken, "
-                "Spannringe mit gelben Handschuhen.",
+                "Reißverschluss, Luftkupplung am Rücken, Spannringe mit "
+                "gelben Handschuhen.",
         "ops": _flat(
             [
                 _f("all", PS),
@@ -887,23 +879,12 @@ CORVANE_PRESETS: list[dict] = [
                 _line("torso_front", [[6, 108], [116, 16]], "#56606a", 2, dash=[2, 2]),
                 _poly("torso_front", [[100, 20], [116, 8], [122, 18], [108, 30]], "#8d969d"),
                 _r("torso_front", 110, 6, 7, 12, "#6b747b"),
-                # Rundplakette des Herstellers
-                _e("torso_front", 18, 56, 34, 34, "#f2f4f6"),
-                _ring("torso_front", 18, 56, 34, 34, CRV_RED, 3),
-                _ring("torso_front", 22, 60, 26, 26, "#d8dde1", 1),
-                _poly("torso_front", [[35, 64], [44, 78], [26, 78]], CRV_RED),
-                _r("torso_front", 28, 80, 14, 3, "#2b3138"),
-                _vbars("torso_front", 27, 84, 2, 2, 2, 4, "#6b747b"),
-                # Größenkennzeichnung
-                _r("torso_front", 86, 52, 4, 14, "#2b3238"),
-                _r("torso_front", 86, 62, 11, 4, "#2b3238"),
                 # Gurtlaschen in der Taille
                 _r("torso_front", 16, 112, 12, 12, "#3b4750"),
                 _r("torso_front", 100, 112, 12, 12, "#3b4750"),
                 _r("torso_front", 18, 116, 8, 4, "#7d868d"),
                 _r("torso_front", 102, 116, 8, 4, "#7d868d"),
             ],
-            _badge("torso_front", 80, 86, edge="#2b3238"),
             [
                 # Rücken mit Luftkupplung
                 _shadeV("torso_back", 128, 128, "#ffffff1c", "#00000022"),
@@ -940,9 +921,6 @@ CORVANE_PRESETS: list[dict] = [
                 _shadeV(LIMBS, 64, 128, "#ffffff22", "#0000001e"),
                 _grad(LIMBS, 10, 0, 12, 128,
                       [(0, "#ffffff00"), (0.5, "#ffffff30"), (1, "#ffffff00")], (10, 0), (22, 0)),
-                _r(LIMBS, 0, 14, 64, 8, CRV_RED),
-                _r(LIMBS, 0, 22, 64, 2, "#f2f4f6"),
-                _r(LIMBS, 0, 12, 64, 2, "#8c261f"),
             ],
             _folds(LIMBS, [54, 70], 64),
             [
@@ -961,6 +939,8 @@ CORVANE_PRESETS: list[dict] = [
                       (0, 102), (0, 128)),
                 _f(LIMB_BOTTOM, GLOVE_Y),
                 _e(LIMB_BOTTOM, 12, 12, 40, 40, GLOVE_Y_D),
+                _patch("torso_front", 12, 24),
+                _patch("torso_back", 46, 58),
                 _f(LIMB_TOP, PS_L),
                 _ao("all", "#00000030", 11),
             ],

@@ -202,15 +202,26 @@ Site 07**. Über „Gegenstück" in der Vorschau siehst du das komplette Outfit.
 | C | CL-3 | **Full Body Suit** | abgedeckter Frontzipper, Gebläseeinheit mit Filtern und Faltenschlauch am Rücken, Haube auf den Schultern, gelbes Klebeband über den Handschuhbünden |
 | D | CL-4 | **Pressure Suit** | diagonaler Einstiegsreißverschluss, Rundplakette, Größenkennung, Luftkupplung am Rücken, Spannringe mit gelben Handschuhen, Stiefel |
 
-Alle vier tragen den Dienstausweis sichtbar an der Brust, in der Ausführung
-**SC-3** (weiße Karte, dunkelgraue Kante) – das Handbuch verlangt ihn in den
-Zonen C und D ausdrücklich am Suit-Carrier. Die Zonenmarke in Hausrot sitzt auf
-der linken Brustseite.
+Als einzige Kennzeichnung trägt jedes Teil den **Aufnäher des Scientific
+Department** – klein am Revers beim Anzug, als runder Aufnäher auf der Brust
+beim Kittel und den Schutzanzügen, bei den beiden Anzügen zusätzlich auf dem
+Rücken. Die Brust bleibt sonst frei für eigene Abzeichen.
+
+Der Aufnäher steckt als indizierte Pixeldaten in `nikespaint/logo.py` und wird
+mit der Vorlagen-Operation `pix` gezeichnet – nichts wird nachgeladen, alles
+funktioniert offline. Ein eigenes Logo setzt du so ein:
+
+```bash
+python3 tools/make_logo_patch.py ~/Bilder/mein-logo.png science
+```
 
 Zeichnerische Grundlage für die beiden Schutzanzüge waren Fotos echter
 Ausrüstung von Wikimedia Commons: ein Überdruckanzug aus einem BSL-4-Labor
-(diagonaler Reißverschluss, Rundplakette, Spannringe mit Handschuhen) und ein
-Vollschutzanzug mit Gebläsefilter (gelbes Klebeband über blauen Handschuhen).
+(diagonaler Reißverschluss, Spannringe mit Handschuhen) und ein Vollschutzanzug
+mit Gebläsefilter (gelbes Klebeband über blauen Handschuhen).
+
+Die acht fertigen PNGs als Ordnerpaket erzeugst du im Editor (Vorlage wählen,
+speichern) und dann je Teil mit `nikespaint export`.
 
 ---
 

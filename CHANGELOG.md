@@ -1,5 +1,16 @@
 # Änderungen
 
+## 1.2.0
+- Aufnäher des Scientific Department auf allen vier Uniformen; bei den
+  Schutzanzügen zusätzlich auf dem Rücken
+- Neue Vorlagen-Operation `pix` zeichnet Aufnäher aus indizierten
+  Pixeldaten – ohne Nachladen, komplett offline
+- `tools/make_logo_patch.py` wandelt ein beliebiges Bild in so einen
+  Aufnäher um (runder Zuschnitt, Rand, zwei Größen)
+- Entfernt: die erfundenen CORVANE-Markenzeichen (Revers-Anstecker,
+  Rundplakette, rot/weiße Ärmelstreifen), die Zonenmarken A–D und der
+  Dienstausweis – die Uniformen sind ansonsten kennzeichnungsfrei
+
 ## 1.1.0
 - Acht neue Vorlagen nach dem Zonenmodell des CORVANE-Personalhandbuchs
   (Site 07): Service Dress, Gown, Full Body Suit und Pressure Suit –
