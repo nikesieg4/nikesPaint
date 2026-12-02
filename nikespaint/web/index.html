@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nikesPaint – Roblox Skin Editor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23e94b3c'/><rect x='3' y='3' width='5' height='5' fill='%23fff'/><rect x='8' y='8' width='5' height='5' fill='%2300a2ff'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">nikes<b>Paint</b><span id="verTag">·</span></div>
+
+  <div class="group">
+    <select id="skinSelect" title="Gespeicherte Skins"></select>
+    <button id="btnNew"    class="btn" title="Neuer Skin (Strg+N)">＋ Neu</button>
+    <button id="btnSave"   class="btn primary" title="Speichern (Strg+S)">Speichern</button>
+    <button id="btnExport" class="btn" title="PNG herunterladen (Strg+E)">Export</button>
+    <button id="btnImport" class="btn" title="PNG importieren">Import</button>
+    <button id="btnRoblox" class="btn" title="Classic Shirt / Pants / T-Shirt per Asset-ID laden">⬇ Roblox-ID</button>
+    <button id="btnMenu"   class="btn icon" title="Mehr">⋯</button>
+    <div id="menu" class="menu hidden">
+      <button data-act="rename">Umbenennen…</button>
+      <button data-act="copy">Duplizieren…</button>
+      <button data-act="resetview">Ansicht zurücksetzen</button>
+      <button data-act="clearlayer">Ebene leeren</button>
+      <button data-act="help">Tastenkürzel</button>
+      <button data-act="delete" class="danger">Skin löschen…</button>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <div id="status" class="status">bereit</div>
+</header>
+
+<main>
+  <!-- ───────────────────────────── Werkzeuge ───────────────────────────── -->
+  <aside class="panel left">
+    <div class="tools" id="tools">
+      <button class="tool" data-tool="pencil"  title="Stift (B)"><span>✏️</span>Stift</button>
+      <button class="tool" data-tool="eraser"  title="Radierer (E)"><span>🧽</span>Radierer</button>
+      <button class="tool" data-tool="bucket"  title="Füllen (F)"><span>🪣</span>Füllen</button>
+      <button class="tool" data-tool="line"    title="Linie (L)"><span>📏</span>Linie</button>
+      <button class="tool" data-tool="rect"    title="Rechteck (R)"><span>▭</span>Rechteck</button>
+      <button class="tool" data-tool="ellipse" title="Ellipse (O)"><span>◯</span>Ellipse</button>
+      <button class="tool" data-tool="picker"  title="Pipette (P / Alt)"><span>💧</span>Pipette</button>
+      <button class="tool" data-tool="pan"     title="Verschieben (Leertaste)"><span>✋</span>Schieben</button>
+    </div>
+
+    <label class="row"><span>Größe</span>
+      <input type="range" id="brushSize" min="1" max="32" value="1">
+      <output id="brushOut">1</output>
+    </label>
+    <label class="row"><span>Deckkraft</span>
+      <input type="range" id="alpha" min="5" max="100" value="100">
+      <output id="alphaOut">100%</output>
+    </label>
+    <label class="row check"><input type="checkbox" id="optFillShape"> Form gefüllt</label>
+
+    <h3>Farbe</h3>
+    <div class="colorbar">
+      <input type="color" id="colorMain" value="#e94b3c" title="Hauptfarbe">
+      <input type="text" id="colorHex" value="#e94b3c" spellcheck="false" maxlength="9">
+      <button class="btn icon" id="btnSwap" title="Zuletzt benutzt">↺</button>
+    </div>
+    <div class="swatches" id="palette"></div>
+    <div class="swatches recent" id="recent"></div>
+
+    <h3>Zeichenhilfen</h3>
+    <label class="row check"><input type="checkbox" id="optMirror"> Symmetrie (L/R spiegeln)</label>
+    <label class="row check"><input type="checkbox" id="optClip" checked> Nur innerhalb der Fläche</label>
+    <label class="row check"><input type="checkbox" id="optGrid" checked> Pixelraster</label>
+    <label class="row check"><input type="checkbox" id="optUV" checked> UV-Flächen anzeigen</label>
+    <label class="row check"><input type="checkbox" id="optLabels" checked> Beschriftung</label>
+    <label class="row check"><input type="checkbox" id="optGuides"> R15-Grenzlinien</label>
+  </aside>
+
+  <!-- ─────────────────────────────── Canvas ────────────────────────────── -->
+  <section class="stage">
+    <div class="stagebar">
+      <button class="btn icon" id="zoomOut" title="Rauszoomen (-)">−</button>
+      <span id="zoomLabel" class="pill">100%</span>
+      <button class="btn icon" id="zoomIn" title="Reinzoomen (+)">+</button>
+      <button class="btn" id="zoomFit" title="Einpassen (0)">Einpassen</button>
+      <span class="sep"></span>
+      <button class="btn icon" id="btnUndo" title="Rückgängig (Strg+Z)">↶</button>
+      <button class="btn icon" id="btnRedo" title="Wiederholen (Strg+Y)">↷</button>
+      <span class="sep"></span>
+      <span class="pill" id="coords">–</span>
+      <span class="pill" id="regionLabel">außerhalb</span>
+      <span class="spacer"></span>
+      <span class="pill" id="docInfo">–</span>
+    </div>
+
+    <div class="stickerbar hidden" id="stickerbar">
+      <span class="pill" id="stName">Sticker</span>
+      <label>Größe <input type="range" id="stScale" min="4" max="400" value="100"></label>
+      <label>Drehung <input type="range" id="stRot" min="-180" max="180" value="0"></label>
+      <label>Deckkraft <input type="range" id="stAlpha" min="5" max="100" value="100"></label>
+      <button class="btn icon" id="stFlip" title="Spiegeln">⇄</button>
+      <button class="btn icon" id="stSmooth" title="Weiche Kanten an/aus">◌</button>
+      <span class="spacer"></span>
+      <button class="btn" id="stCancel">Verwerfen</button>
+      <button class="btn primary" id="stApply">Übernehmen ⏎</button>
+    </div>
+
+    <div class="canvas-wrap" id="wrap">
+      <div class="canvas-stack" id="stack">
+        <div class="checker"></div>
+        <canvas id="cFlat"></canvas>
+        <div class="grid" id="gridOverlay"></div>
+        <svg id="uvOverlay" xmlns="http://www.w3.org/2000/svg"></svg>
+        <canvas id="cSticker"></canvas>
+        <div class="brushcursor" id="brushCursor"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ──────────────────────────── Rechte Spalte ────────────────────────── -->
+  <aside class="panel right">
+    <h3>3D-Vorschau <small id="previewFps"></small></h3>
+    <div class="preview">
+      <canvas id="preview" width="300" height="340"></canvas>
+      <div class="previewbar">
+        <button class="btn icon" id="rotL" title="links drehen">◀</button>
+        <button class="btn icon" id="spin" title="Drehen an/aus">⟳</button>
+        <button class="btn icon" id="rotR" title="rechts drehen">▶</button>
+        <select id="partnerSkin" title="Zweites Kleidungsstück für die Vorschau">
+          <option value="">— kein Gegenstück —</option>
+        </select>
+      </div>
+    </div>
+
+    <h3>Ebenen <button class="btn tiny" id="layerAdd" title="Neue Ebene">＋</button></h3>
+    <ul class="layers" id="layers"></ul>
+
+    <h3>Vorlagen</h3>
+    <div class="presets" id="presets"></div>
+
+    <h3>Sticker
+      <button class="btn tiny" id="stickerAdd" title="PNG als Sticker hochladen">＋</button>
+    </h3>
+    <div class="stickers" id="stickers">
+      <p class="hint">PNG hierher ziehen oder <b>＋</b> klicken. Klick auf einen Sticker
+        legt ihn auf die Kleidung.</p>
+    </div>
+
+    <h3>UV-Flächen</h3>
+    <div class="regions" id="regions"></div>
+  </aside>
+</main>
+
+<!-- Dialoge -->
+<dialog id="dlg">
+  <form method="dialog">
+    <h2 id="dlgTitle">Titel</h2>
+    <div id="dlgBody"></div>
+    <menu>
+      <button value="cancel" class="btn">Abbrechen</button>
+      <button value="ok" class="btn primary" id="dlgOk">OK</button>
+    </menu>
+  </form>
+</dialog>
+<input type="file" id="filePick" accept="image/png,image/jpeg" hidden>
+<div id="toast" class="toast"></div>
+
+<script src="paint.js"></script>
+<script src="preview3d.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
