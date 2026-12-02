@@ -678,7 +678,16 @@ function buildPresets() {
   box.innerHTML = '';
   const list = S.cfg.presets.filter(p => p.type === S.doc.type);
   if (!list.length) { box.innerHTML = '<p class="hint">Für diesen Typ gibt es keine Vorlagen.</p>'; return; }
+  let group = null;
   for (const p of list) {
+    const g = p.group || 'Basis';
+    if (g !== group) {
+      group = g;
+      const h = document.createElement('div');
+      h.className = 'presetgroup';
+      h.textContent = g;
+      box.appendChild(h);
+    }
     const b = document.createElement('button');
     b.className = 'preset';
     b.innerHTML = `<b>${esc(p.label)}</b><small>${esc(p.desc)}</small>`;

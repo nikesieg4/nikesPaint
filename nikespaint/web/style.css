@@ -68,8 +68,14 @@ select:focus,input:focus{outline:2px solid var(--accent2);outline-offset:-1px}
 .menu button:hover{background:var(--bg3)}
 
 /* ───────────── Layout ───────────── */
-main{flex:1;display:grid;grid-template-columns:var(--panel-l) 1fr var(--panel-r);min-height:0}
-.panel{background:var(--bg2);padding:12px;overflow-y:auto;overscroll-behavior:contain}
+main{
+  flex:1;display:grid;min-height:0;
+  grid-template-columns:var(--panel-l) 1fr var(--panel-r);
+  /* minmax(0,1fr) statt auto: sonst wächst die Zeile mit dem gezoomten
+     Canvas mit und die Spalten lassen sich nicht mehr scrollen. */
+  grid-template-rows:minmax(0,1fr);
+}
+.panel{background:var(--bg2);padding:12px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
 .panel.left{border-right:1px solid var(--line)}
 .panel.right{border-left:1px solid var(--line)}
 .panel::-webkit-scrollbar{width:9px}
@@ -114,7 +120,7 @@ main{flex:1;display:grid;grid-template-columns:var(--panel-l) 1fr var(--panel-r)
 .sw.on{outline:2px solid #fff;outline-offset:1px}
 
 /* ───────────── Stage ───────────── */
-.stage{display:flex;flex-direction:column;min-width:0;background:#0d0f14}
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:#0d0f14}
 .stagebar{
   display:flex;align-items:center;gap:6px;padding:7px 10px;
   border-bottom:1px solid var(--line);background:var(--bg2);flex:0 0 auto;
@@ -124,10 +130,12 @@ main{flex:1;display:grid;grid-template-columns:var(--panel-l) 1fr var(--panel-r)
   background:var(--bg3);border:1px solid var(--line);border-radius:7px;padding:4px 9px;
   font-size:11.5px;color:var(--fg-dim);font-variant-numeric:tabular-nums;white-space:nowrap;
 }
-.canvas-wrap{flex:1;overflow:auto;display:grid;place-items:center;padding:28px;min-height:0}
+/* flex + margin:auto statt place-items:center – damit bleiben beim Zoomen
+   auch der obere und der linke Rand scrollbar. */
+.canvas-wrap{flex:1;overflow:auto;display:flex;padding:28px;min-height:0;min-width:0}
 .canvas-wrap::-webkit-scrollbar{width:11px;height:11px}
 .canvas-wrap::-webkit-scrollbar-thumb{background:#2d3440;border-radius:9px}
-.canvas-stack{position:relative;flex:0 0 auto;box-shadow:0 0 0 1px #3a4356,0 18px 50px #000a}
+.canvas-stack{position:relative;flex:0 0 auto;margin:auto;box-shadow:0 0 0 1px #3a4356,0 18px 50px #000a}
 .canvas-stack>*{position:absolute;inset:0;width:100%;height:100%}
 .checker{
   background-image:linear-gradient(45deg,#2a2f3a 25%,transparent 25%,transparent 75%,#2a2f3a 75%),
@@ -167,6 +175,11 @@ main{flex:1;display:grid;grid-template-columns:var(--panel-l) 1fr var(--panel-r)
 
 /* ───────────── Vorlagen / Flächen ───────────── */
 .presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.presetgroup{
+  grid-column:1/-1;font-size:10px;letter-spacing:.07em;color:#5c6577;
+  margin:6px 0 0;text-transform:uppercase;
+}
+.presetgroup:first-child{margin-top:0}
 .preset{
   background:var(--bg3);border:1px solid var(--line);border-radius:var(--radius);
   padding:7px;cursor:pointer;text-align:left;color:var(--fg);font:inherit;font-size:11.5px;

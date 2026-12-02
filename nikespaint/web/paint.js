@@ -364,8 +364,7 @@ const Paint = (() => {
   function applyPreset(doc, preset, layer) {
     const ctx = (layer || doc.active).ctx;
     const targets = op => {
-      const t = op.target;
-      const list = Array.isArray(t) ? t : [t];
+      const list = Array.isArray(op.target) ? op.target : [op.target];
       const out = [];
       for (const key of list) {
         if (key === 'all') out.push(...doc.template.faces);
@@ -377,35 +376,133 @@ const Paint = (() => {
       }
       return out;
     };
+    const css = hex => {
+      const [r, g, b, a] = hexToRGBA(hex);
+      return `rgba(${r},${g},${b},${(a / 255).toFixed(4)})`;
+    };
+
     for (const op of preset.ops) {
-      const [r, g, b, a] = hexToRGBA(op.color);
-      const style = `rgba(${r},${g},${b},${(a / 255).toFixed(4)})`;
       for (const f of targets(op)) {
         ctx.save();
         ctx.beginPath();
         ctx.rect(f.x, f.y, f.w, f.h);
         ctx.clip();
-        if (a === 0) {
-          ctx.clearRect(f.x, f.y, f.w, f.h);
-          ctx.restore();
-          continue;
-        }
-        ctx.fillStyle = style;
-        if (op.t === 'fill') {
-          ctx.fillRect(f.x, f.y, f.w, f.h);
-        } else if (op.t === 'rect') {
-          ctx.fillRect(f.x + op.x, f.y + op.y, op.w, op.h);
-        } else if (op.t === 'ellipse') {
-          ctx.beginPath();
-          ctx.ellipse(f.x + op.x + op.w / 2, f.y + op.y + op.h / 2, op.w / 2, op.h / 2, 0, 0, 7);
-          ctx.fill();
-        } else if (op.t === 'bars') {
-          for (let i = 0; i < op.count; i++) {
-            ctx.fillRect(f.x, f.y + op.y + i * (op.h + op.gap), f.w, op.h);
-          }
-        }
+        ctx.translate(f.x, f.y);          // lokale Koordinaten je Fläche
+        ctx.lineJoin = 'miter';
+        ctx.imageSmoothingEnabled = false;
+        drawOp(ctx, op, f, css);
         ctx.restore();
       }
+    }
+  }
+
+  function drawOp(ctx, op, f, css) {
+    const col = op.color !== undefined ? css(op.color) : null;
+    const clear = op.color !== undefined && hexToRGBA(op.color)[3] === 0;
+    ctx.fillStyle = col || '#000';
+    ctx.strokeStyle = col || '#000';
+
+    switch (op.t) {
+      case 'fill':
+        if (clear) ctx.clearRect(0, 0, f.w, f.h);
+        else ctx.fillRect(0, 0, f.w, f.h);
+        break;
+
+      case 'rect':
+        if (clear) ctx.clearRect(op.x, op.y, op.w, op.h);
+        else ctx.fillRect(op.x, op.y, op.w, op.h);
+        break;
+
+      case 'ellipse':
+        ctx.beginPath();
+        ctx.ellipse(op.x + op.w / 2, op.y + op.h / 2, op.w / 2, op.h / 2, 0, 0, 7);
+        ctx.fill();
+        break;
+
+      case 'ring':
+        ctx.beginPath();
+        ctx.lineWidth = op.lw || 2;
+        ctx.ellipse(op.x + op.w / 2, op.y + op.h / 2,
+                    Math.max(0.5, op.w / 2 - ctx.lineWidth / 2),
+                    Math.max(0.5, op.h / 2 - ctx.lineWidth / 2), 0, 0, 7);
+        ctx.stroke();
+        break;
+
+      case 'poly': {
+        const pts = op.pts || [];
+        if (pts.length < 3) break;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+
+      case 'line': {
+        const pts = op.pts || [];
+        if (pts.length < 2) break;
+        ctx.beginPath();
+        ctx.lineWidth = op.lw || 2;
+        ctx.lineCap = op.cap || 'butt';
+        if (op.dash) ctx.setLineDash(op.dash);
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        break;
+      }
+
+      case 'stitch': {                      // gestrichelte Naht
+        ctx.beginPath();
+        ctx.lineWidth = op.lw || 1;
+        ctx.setLineDash([op.on || 3, op.off || 3]);
+        ctx.moveTo(op.x, op.y);
+        if (op.dir === 'v') ctx.lineTo(op.x, op.y + op.len);
+        else ctx.lineTo(op.x + op.len, op.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        break;
+      }
+
+      case 'bars':                          // waagerechte Streifenreihe
+        for (let i = 0; i < op.count; i++) {
+          ctx.fillRect(op.x || 0, op.y + i * (op.h + op.gap), op.w || f.w, op.h);
+        }
+        break;
+
+      case 'vbars':                         // senkrechte Streifenreihe (Rippen, Zähne)
+        for (let i = 0; i < op.count; i++) {
+          ctx.fillRect(op.x + i * (op.w + op.gap), op.y || 0, op.w, op.h || f.h);
+        }
+        break;
+
+      case 'ao': {                          // Kantenabdunklung, nutzt die Flächengröße
+        const d = op.d || 12, c = op.color || '#00000030', t = '#00000000';
+        const strip = (x, y, w, h, fx, fy, tx, ty, rev) => {
+          const g = ctx.createLinearGradient(fx, fy, tx, ty);
+          g.addColorStop(0, css(rev ? t : c));
+          g.addColorStop(1, css(rev ? c : t));
+          ctx.fillStyle = g;
+          ctx.fillRect(x, y, w, h);
+        };
+        strip(0, 0, d, f.h, 0, 0, d, 0, false);
+        strip(f.w - d, 0, d, f.h, f.w - d, 0, f.w, 0, true);
+        strip(0, 0, f.w, d, 0, 0, 0, d, false);
+        strip(0, f.h - d, f.w, d, 0, f.h - d, 0, f.h, true);
+        break;
+      }
+
+      case 'grad': {                        // linearer Verlauf, auch für Schattierung
+        const g = ctx.createLinearGradient(op.from[0], op.from[1], op.to[0], op.to[1]);
+        for (const [pos, c] of op.stops) g.addColorStop(pos, css(c));
+        ctx.fillStyle = g;
+        ctx.fillRect(op.x ?? 0, op.y ?? 0, op.w ?? f.w, op.h ?? f.h);
+        break;
+      }
+
+      default:
+        break;
     }
   }
 

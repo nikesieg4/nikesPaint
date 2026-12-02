@@ -162,9 +162,11 @@ versehentlich auf den Rücken.
 * **3D-Vorschau** eines R6-Avatars, frei drehbar (ziehen oder ⟳). Über
   „Gegenstück“ lässt sich ein gespeichertes Shirt zur Hose dazuladen, damit du
   das komplette Outfit siehst.
-* **13 fertige Designs** als Startpunkt: Hoodie, Anzug, Lederjacke, Trikot,
-  Streifenpulli, T-Shirt mit Haut, Jeans, Jogginghose, Shorts, Anzughose,
-  Badge, Rahmen, Einfarbig.
+* **21 fertige Designs** als Startpunkt, in zwei Gruppen:
+  * *Basis* – Hoodie, Anzug, Lederjacke, Trikot, Streifenpulli, T-Shirt mit
+    Haut, Jeans, Jogginghose, Shorts, Anzughose, Badge, Rahmen, Einfarbig.
+  * *CORVANE R&D · Site 07* – die vier Schutzstufen des Zonenmodells,
+    jeweils als Shirt **und** passende Hose (siehe unten).
 * **Klassische Roblox-Farbpalette** plus freie Hex-Eingabe inklusive Alphakanal
   (`#rrggbbaa`).
 
@@ -184,6 +186,31 @@ versehentlich auf den Rücken.
 | `Strg+S` | speichern | `Strg+E` | PNG exportieren |
 | `Strg+Z` | rückgängig | `Strg+Y` | wiederholen |
 | `⏎` | Sticker übernehmen | `Esc` | Sticker verwerfen |
+
+---
+
+## CORVANE-Dienstkleidung (Zone A–D)
+
+Nach dem Zonenmodell des Personalhandbuchs gibt es vier Stufen. Jede liegt als
+Shirt und als passende Hose bereit – im Editor unter **Vorlagen → CORVANE R&D ·
+Site 07**. Über „Gegenstück" in der Vorschau siehst du das komplette Outfit.
+
+| Zone | Containment | Vorlage | Merkmale |
+| --- | --- | --- | --- |
+| A | keine | **Service Dress** | Kerbrevers, Hemd mit gestreifter Krawatte, Brust- und Pattentaschen, Anstecker am Revers, Gürtel mit Schlaufen, schwarze Schnürschuhe |
+| B | CL-2 | **Gown** | Isolationskittel, hinten offen mit Bindebändern und Schleife, Kasack darunter sichtbar, Strickbündchen, blaue Nitrilhandschuhe, Überschuhe |
+| C | CL-3 | **Full Body Suit** | abgedeckter Frontzipper, Gebläseeinheit mit Filtern und Faltenschlauch am Rücken, Haube auf den Schultern, gelbes Klebeband über den Handschuhbünden |
+| D | CL-4 | **Pressure Suit** | diagonaler Einstiegsreißverschluss, Rundplakette, Größenkennung, Luftkupplung am Rücken, Spannringe mit gelben Handschuhen, Stiefel |
+
+Alle vier tragen den Dienstausweis sichtbar an der Brust, in der Ausführung
+**SC-3** (weiße Karte, dunkelgraue Kante) – das Handbuch verlangt ihn in den
+Zonen C und D ausdrücklich am Suit-Carrier. Die Zonenmarke in Hausrot sitzt auf
+der linken Brustseite.
+
+Zeichnerische Grundlage für die beiden Schutzanzüge waren Fotos echter
+Ausrüstung von Wikimedia Commons: ein Überdruckanzug aus einem BSL-4-Labor
+(diagonaler Reißverschluss, Rundplakette, Spannringe mit Handschuhen) und ein
+Vollschutzanzug mit Gebläsefilter (gelbes Klebeband über blauen Handschuhen).
 
 ---
 
