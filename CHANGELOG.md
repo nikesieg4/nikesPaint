@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.4.2
+- Behoben: Roblox Studio verweigerte den Import. Der OBJ-Export schrieb
+  zwei verschiedene Flächenformate in dieselbe Datei – `f a/vt/vn` für
+  glatt schattierte Netze, `f a b c` für flach schattierte. Flache Netze
+  bekamen außerdem gar keine Normalen und keine UV-Verweise, die Kapuze
+  wäre also auch ohne Textur geblieben
+- Flache Netze schreiben jetzt eine Normale je Dreieck, glatte eine je
+  Eckpunkt, beide im selben Format. Getrennte Zähler für v, vt und vn
+
 ## 1.4.1
 - Maske steckt jetzt 0,365 statt 0,045 Studs in der Kapuze, der Saum legt
   sich also über den Maskenrand. Gesamttiefe dadurch 1,96 statt 2,28 Studs

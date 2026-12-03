@@ -59,6 +59,12 @@ Darauf ist die Maske ausgelegt. Wer einen anderen Kopf benutzt, ändert
 4. Visier: die `Transparency` auf etwa 0,55 setzen. Roblox übernimmt den
    Alphawert aus der MTL-Datei nicht.
 
+### Hinweis zum Dateiformat
+
+Alle OBJ-Dateien schreiben jedes Dreieck als `f v/vt/vn`, auch flach
+schattierte Netze (die bekommen eine Normale je Dreieck statt je Eckpunkt).
+Gemischte Flächenformate in einer Datei lehnt der Roblox-Importer ab.
+
 ### Farben – warum das Teil grau ankommt
 
 Ein `MeshPart` hat **genau eine** `Color`. Die Materialien aus der MTL-Datei

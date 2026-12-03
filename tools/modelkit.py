@@ -450,8 +450,7 @@ def write_obj(path: str | Path, meshes: list[Mesh], scale: float = 1.0,
     mtl_path = path.with_suffix(".mtl")
     lines = [f"# {path.stem} – erzeugt mit modelkit.py",
              f"mtllib {mtl_path.name}", ""]
-    off = 1
-    uv_off = 1
+    v_off, vt_off, vn_off = 1, 1, 1
     seen: dict[str, Material] = {}
     tris = 0
     flipped = [m.name for m in meshes if check and orient_outward(m)]
@@ -463,12 +462,9 @@ def write_obj(path: str | Path, meshes: list[Mesh], scale: float = 1.0,
         tex_path, uv = write_atlas(path.with_name(path.stem + "_textur.png"),
                                    list(seen.values()))
         lines.insert(2, f"# Farbtafel: {tex_path.name}")
+
     for m in meshes:
         mat = m.material or Material("default")
-        seen.setdefault(mat.name, mat)
-        n = m.normals()
-        if not m.smooth:
-            n = np.repeat(n, 3, axis=0)
         lines.append(f"o {m.name}")
         lines.append(f"usemtl {mat.name}")
         for v in m.verts * scale:
@@ -476,26 +472,30 @@ def write_obj(path: str | Path, meshes: list[Mesh], scale: float = 1.0,
         if uv:
             tu, tv = uv[mat.name]
             lines.append(f"vt {tu:.6f} {tv:.6f}")
-        vn = m.normals() if m.smooth else None
-        if vn is not None:
-            for q in vn:
-                lines.append(f"vn {q[0]:.5f} {q[1]:.5f} {q[2]:.5f}")
+        # Normalen: bei glatten Netzen eine je Eckpunkt, bei flachen eine
+        # je Dreieck. Beide Fälle schreiben dasselbe Flächenformat, sonst
+        # verweigert der Roblox-Importer die Datei.
+        nrm = m.normals()
+        for q in nrm:
+            lines.append(f"vn {q[0]:.5f} {q[1]:.5f} {q[2]:.5f}")
         lines.append("s 1" if m.smooth else "s off")
-        t_idx = uv_off if uv else None
-        for f in m.faces:
-            a, b, c = f + off
-            if vn is not None and t_idx:
-                lines.append(f"f {a}/{t_idx}/{a} {b}/{t_idx}/{b} {c}/{t_idx}/{c}")
-            elif vn is not None:
-                lines.append(f"f {a}//{a} {b}//{b} {c}//{c}")
+        t = vt_off if uv else ""
+        for i, f in enumerate(m.faces):
+            a, b, c = f + v_off
+            if m.smooth:
+                na, nb, nc = f + vn_off
             else:
-                lines.append(f"f {a} {b} {c}")
-        off += len(m.verts)
+                na = nb = nc = vn_off + i
+            lines.append(f"f {a}/{t}/{na} {b}/{t}/{nb} {c}/{t}/{nc}")
+        v_off += len(m.verts)
+        vn_off += len(nrm)
         if uv:
-            uv_off += 1
+            vt_off += 1
         tris += len(m.faces)
         lines.append("")
+
     path.write_text("\n".join(lines), encoding="utf-8")
+
     mtl_body = []
     for m in seen.values():
         block = m.mtl()
@@ -504,4 +504,4 @@ def write_obj(path: str | Path, meshes: list[Mesh], scale: float = 1.0,
         mtl_body.append(block)
     mtl_path.write_text("\n".join(mtl_body), encoding="utf-8")
     return {"obj": path, "mtl": mtl_path, "tris": tris, "texture": tex_path,
-            "verts": off - 1, "materials": len(seen), "flipped": flipped}
+            "verts": v_off - 1, "materials": len(seen), "flipped": flipped}
