@@ -77,6 +77,27 @@ Felder.
 abschalten. Dann wird aus jedem der 32 Objekte im OBJ ein eigenes MeshPart,
 das du über `Color` einzeln einfärben kannst. Mehr Teile, dafür ohne Upload.
 
+### Als zwei Teile
+
+Neben dem Gesamtmodell liegen Maske und Kapuze einzeln bereit, damit sich
+beides in Studio getrennt ausrichten lässt:
+
+| Datei | Dreiecke | Textur |
+| --- | --- | --- |
+| `respirator_maske.obj` | 4.912 | `respirator_maske_textur.png` |
+| `respirator_kapuze.obj` | 1.840 | `respirator_kapuze_textur.png` |
+
+Beide stehen im selben Koordinatensystem wie das Gesamtmodell. Zusammengesetzt
+ergeben sie es wieder. Als Startpunkt in Studio:
+
+```
+Kapuze.Position = Head.Position + ( 0, -0.1205, +0.03  )
+Maske.Position  = Kapuze.Position + ( 0, +0.1000, -1.1452 )
+```
+
+Danach die Maske nach Geschmack verschieben. Sie überlappt die Kapuze um
+0,032 Studs, sitzt also auf dem Stoff auf und schwebt nicht davor.
+
 Die elf Materialien heißen: `gummi`, `gummi_dunkel`, `visier`, `kunststoff`,
 `metall`, `filter`, `filter_band`, `innenmaske`, `hoehlung`, `kapuze`,
 `kapuze_dunkel`.

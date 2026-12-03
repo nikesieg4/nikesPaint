@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.3.4
+- Respirator zusätzlich als zwei Teile: `respirator_maske.obj` und
+  `respirator_kapuze.obj`, jeweils mit eigener Farbtafel, zum getrennten
+  Ausrichten in Studio
+- Behoben: Die Maske schwebte 0,048 Studs vor der Kapuze statt aufzuliegen
+
 ## 1.3.3
 - Respirator: weiße Schutzkapuze ergänzt, Maske wird darüber geschnallt
 - Kopfspinne entfällt mit Kapuze (wäre darunter unsichtbar), dadurch

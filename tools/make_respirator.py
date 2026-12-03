@@ -216,15 +216,15 @@ def harness() -> list[mk.Mesh]:
 # Mit Kapuze sitzt die Maske auf dem Stoff statt auf der Haut, muss also
 # um die Stoffdicke nach vorn. Kapuzenoberfläche liegt 0.72 vor der
 # Kopfmitte, die nackte Haut 0.625.
-MASK_FWD = 0.14
+MASK_FWD = 0.06
 
 
-def build(with_hood: bool = True) -> list[mk.Mesh]:
-    """Setzt das Modell zusammen. Mit Kapuze bleibt die Kopfspinne weg –
-    unter dem Stoff wäre sie nicht zu sehen und kostet nur Dreiecke."""
-    base = [facepiece()]
-    base += lens_and_frame()
-    base += [
+def build_parts(with_hood: bool = True) -> tuple[list[mk.Mesh], list[mk.Mesh]]:
+    """Gibt Maske und Kapuze getrennt zurück, beide im selben Koordinaten-
+    system. Zusammengesetzt ergeben sie das Gesamtmodell."""
+    mask = [facepiece()]
+    mask += lens_and_frame()
+    mask += [
         mk.rounded_box("maskenhoehlung", (0.96, 1.00, 0.30), 0.55,
                        seg_u=16, seg_v=12,
                        mat=CAVITY).translate(0, 0.10, -0.02),
@@ -232,13 +232,19 @@ def build(with_hood: bool = True) -> list[mk.Mesh]:
                        seg_u=12, seg_v=10,
                        mat=INNER).translate(0, -0.25, 0.185),
     ]
-    base += valve()
-    base += cartridges()
+    mask += valve()
+    mask += cartridges()
     if not with_hood:
-        return base + harness()
-    for m in base:
+        # Ohne Kapuze gehört die Kopfspinne dazu, sonst hält nichts.
+        return mask + harness(), []
+    for m in mask:
         m.translate(0, 0, MASK_FWD)
-    return base + hood()
+    return mask, hood()
+
+
+def build(with_hood: bool = True) -> list[mk.Mesh]:
+    a, b = build_parts(with_hood)
+    return a + b
 
 
 def to_roblox(parts: list[mk.Mesh]) -> list[mk.Mesh]:
@@ -261,8 +267,14 @@ def head_block() -> list[mk.Mesh]:
     return [h]
 
 
+def _centre(meshes):
+    lo, hi = mk.bounds(meshes)
+    return (lo + hi) / 2
+
+
 def main() -> int:
-    parts = to_roblox(build())
+    mask, hd = build_parts()
+    parts = to_roblox(mask + hd)
     out_dir = ROOT / "models"
     out_dir.mkdir(exist_ok=True)
     info = mk.write_obj(out_dir / "respirator.obj", parts)
@@ -284,6 +296,19 @@ def main() -> int:
     print(f"  Überstand hinten {back:+.3f} Studs hinter dem Kopf")
 
     P = math.pi                                   # Gesicht zeigt nach -Z
+    # Einzelteile zum eigenen Ausrichten
+    im = mk.write_obj(out_dir / "respirator_maske.obj", mask)
+    ih = mk.write_obj(out_dir / "respirator_kapuze.obj", hd)
+    cm, ch = _centre(mask), _centre(hd)
+    d = cm - ch
+    print(f"  respirator_maske.obj   {im['tris']} Dreiecke")
+    print(f"  respirator_kapuze.obj  {ih['tris']} Dreiecke")
+    print(f"  Versatz Maske gegenüber Kapuze (Mittelpunkte):")
+    print(f"      x {d[0]:+.4f}   y {d[1]:+.4f}   z {d[2]:+.4f}  Studs")
+    for nm, grp in (("maske", mask), ("kapuze", hd)):
+        r3.render(grp, out_dir / f"respirator_teil_{nm}.png", size=(560, 560),
+                  yaw=math.pi - 0.72, pitch=0.18, fov=30, samples=3, margin=1.05)
+
     views = [("front", P, 0.05), ("dreiviertel", P - 0.72, 0.18),
              ("seite", P - 1.50, 0.08), ("oben", P - 0.65, 0.72)]
     paths = []
