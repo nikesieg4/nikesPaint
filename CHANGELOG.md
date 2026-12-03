@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.3.0
+- Neu: prozedurale 3D-Modelle. `tools/modelkit.py` baut Netze aus
+  Grundkörpern und schreibt OBJ/MTL, `tools/render3d.py` rendert sie mit
+  einem eigenen Z-Buffer-Rasterizer (nur numpy und Pillow)
+- Erstes Modell: Vollgesichtsmaske `models/respirator.obj` mit 7.564
+  Dreiecken, importfertig für Roblox Studio
+
 ## 1.2.0
 - Aufnäher des Scientific Department auf allen vier Uniformen; bei den
   Schutzanzügen zusätzlich auf dem Rücken

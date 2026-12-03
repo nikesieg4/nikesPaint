@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Baut eine Vollgesichtsmaske (Respirator) und rendert sie.
+
+    python3 tools/make_respirator.py
+
+Legt models/respirator.obj + .mtl an und rendert vier Ansichten.
+Maßstab: 1.0 = 1 Roblox-Stud, Blickrichtung +Z, oben +Y.
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+import modelkit as mk          # noqa: E402
+import render3d as r3          # noqa: E402
+
+D = math.radians
+
+# Grundform der Maske – Visier und Rahmen teilen sie, damit alles bündig sitzt
+SHAPE = (1.24, 1.46, 0.94)
+ROUND = 0.76
+
+RUBBER = mk.Material("gummi", (0.100, 0.106, 0.118), spec=0.22, shine=18)
+RUBBER_D = mk.Material("gummi_dunkel", (0.058, 0.062, 0.070), spec=0.18, shine=15)
+VISOR = mk.Material("visier", (0.78, 0.86, 0.92), spec=1.0, shine=140, alpha=0.16)
+PLASTIC = mk.Material("kunststoff", (0.230, 0.246, 0.266), spec=0.42, shine=36)
+INNER = mk.Material("innenmaske", (0.33, 0.35, 0.38), spec=0.30, shine=28)
+METAL = mk.Material("metall", (0.58, 0.60, 0.63), spec=0.75, shine=80)
+FILTER = mk.Material("filter", (0.900, 0.898, 0.878), spec=0.28, shine=26)
+FILTER_B = mk.Material("filter_band", (0.60, 0.61, 0.60), spec=0.24, shine=22)
+STRAP = mk.Material("gurt", (0.122, 0.127, 0.138), spec=0.20, shine=16)
+
+
+def facepiece() -> mk.Mesh:
+    m = mk.rounded_box("maskenkoerper", SHAPE, ROUND, seg_u=30, seg_v=20, mat=RUBBER)
+    v = m.verts
+    back = v[:, 2] < 0
+    v[back, 2] *= 0.38                                   # hinten anliegend
+    t = np.clip((v[:, 1] + SHAPE[1] / 2) / SHAPE[1], 0, 1)
+    v[:, 0] *= 0.70 + 0.34 * t                           # Kinn schmal, Stirn breit
+    low = v[:, 1] < -0.20
+    v[low, 2] -= 0.22 * (-v[low, 1] - 0.20)              # Kinn nach hinten
+    v[:, 1] *= 1.0 + 0.04 * np.clip(v[:, 2], 0, None)
+    m._normals = None
+    return m
+
+
+def lens_and_frame() -> list[mk.Mesh]:
+    """Ovales Visier mit umlaufendem Rahmen, beide auf der Maskenoberfläche."""
+    UR, VR, VC = 1.02, 0.52, 0.30
+    lens = mk.ellipsoid_disc("visier", SHAPE, ROUND, UR, VR, VC,
+                             swell=1.012, thickness=0.026,
+                             seg_r=8, seg_t=34, mat=VISOR)
+    frame = mk.ellipsoid_ring("visierrahmen", SHAPE, ROUND,
+                              UR + 0.15, VR + 0.085, UR - 0.01, VR - 0.005, VC,
+                              swell=1.042, thickness=0.062, seg_t=38, mat=RUBBER_D)
+    for m in (lens, frame):
+        _shape(m)
+    return [frame, lens]
+
+
+def _shape(m: mk.Mesh) -> None:
+    """Dieselbe Verformung wie der Maskenkörper, damit nichts absteht."""
+    v = m.verts
+    t = np.clip((v[:, 1] + SHAPE[1] / 2) / SHAPE[1], 0, 1)
+    v[:, 0] *= 0.70 + 0.34 * t
+    low = v[:, 1] < -0.20
+    v[low, 2] -= 0.22 * (-v[low, 1] - 0.20)
+    v[:, 1] *= 1.0 + 0.04 * np.clip(v[:, 2], 0, None)
+    m._normals = None
+
+
+def valve() -> list[mk.Mesh]:
+    tilt, y, z = D(22), -0.52, 0.33
+    out = []
+    h = mk.cylinder("ventilgehaeuse", 0.26, 0.225, 0.22, seg=24, mat=PLASTIC)
+    h.rotate(rx=D(90) + tilt).translate(0, y, z)
+    out.append(h)
+    c = mk.cylinder("ventildeckel", 0.238, 0.20, 0.06, seg=24, mat=RUBBER_D)
+    c.rotate(rx=D(90) + tilt).translate(0, y - 0.042, z + 0.103)
+    out.append(c)
+    for i, rad in enumerate((0.082, 0.152)):
+        r = mk.torus(f"ventilring{i}", rad, 0.014, 20, 6, mat=METAL)
+        r.rotate(rx=D(90) + tilt).translate(0, y - 0.055, z + 0.132)
+        out.append(r)
+    for i in range(6):
+        sp = mk.rounded_box(f"ventilsteg{i}", (0.026, 0.026, 0.30), 0.5,
+                            seg_u=6, seg_v=4, mat=METAL)
+        sp.rotate(rx=D(90)).rotate(rz=i * math.pi / 3).rotate(rx=tilt)
+        sp.translate(0, y - 0.053, z + 0.130)
+        out.append(sp)
+    cap = mk.cylinder("ventilkappe", 0.052, 0.042, 0.05, seg=18, mat=PLASTIC)
+    cap.rotate(rx=D(90) + tilt).translate(0, y - 0.062, z + 0.148)
+    out.append(cap)
+    return out
+
+
+def cartridges() -> list[mk.Mesh]:
+    out = []
+    for side, s in (("l", 1.0), ("r", -1.0)):
+        ang = D(-s * 38)
+        px, py, pz = s * 0.52, -0.30, 0.16
+
+        port = mk.cylinder(f"bajonett_{side}", 0.215, 0.195, 0.18, seg=18, mat=PLASTIC)
+        port.rotate(rz=D(90)).rotate(ry=ang).translate(px, py, pz)
+        out.append(port)
+        ring = mk.torus(f"bajonettring_{side}", 0.212, 0.026, 18, 6, mat=RUBBER_D)
+        ring.rotate(rz=D(90)).rotate(ry=ang).translate(
+            px + s * 0.072, py, pz - 0.055)
+        out.append(ring)
+
+        # flache Filterkassette, dünne Achse zur Maske hin
+        fx, fz = px + s * 0.195, pz - 0.148
+        cart = mk.rounded_box(f"filter_{side}", (0.21, 0.50, 0.56), 0.36,
+                              seg_u=18, seg_v=12, mat=FILTER)
+        cart.rotate(ry=ang).translate(fx, py, fz)
+        out.append(cart)
+        band = mk.rounded_box(f"filterband_{side}", (0.225, 0.075, 0.575), 0.36,
+                              seg_u=12, seg_v=8, mat=FILTER_B)
+        band.rotate(ry=ang).translate(fx, py - 0.165, fz)
+        out.append(band)
+        rim = mk.rounded_box(f"filterkante_{side}", (0.235, 0.52, 0.09), 0.4,
+                             seg_u=12, seg_v=8, mat=FILTER_B)
+        rim.rotate(ry=ang).translate(fx, py, fz + 0.255)
+        out.append(rim)
+    return out
+
+
+def harness() -> list[mk.Mesh]:
+    out = []
+    # Die Gurte müssen außen um einen 1.30 breiten Blockkopf herumlaufen,
+    # dessen Hinterkante bei z = -0.99 liegt.
+    plate = mk.rounded_box("nackenplatte", (0.52, 0.44, 0.13), 0.45,
+                           seg_u=16, seg_v=10, mat=STRAP)
+    plate.translate(0, 0.06, -1.06)
+    out.append(plate)
+
+    runs = [
+        ("oben", (0.34, 0.66, 0.10), (0.16, 0.34, -1.02), (0.46, 0.46, 0.0), 0.085),
+        ("mitte", (0.56, 0.08, 0.00), (0.21, 0.10, -1.04), (0.78, 0.04, 0.0), 0.080),
+        ("unten", (0.44, -0.48, -0.02), (0.19, -0.16, -1.02), (0.70, -0.22, 0.0), 0.075),
+    ]
+    for nm, a, b, bow, w in runs:
+        for side, s in (("l", 1.0), ("r", -1.0)):
+            st = mk.arc_strap(f"gurt_{nm}_{side}",
+                              (s * a[0], a[1], a[2]), (s * b[0], b[1], b[2]),
+                              bow=(s * bow[0], bow[1], bow[2]),
+                              width=w, thick=0.042, seg=18, mat=STRAP)
+            out.append(st)
+            bk = mk.rounded_box(f"schnalle_{nm}_{side}", (0.10, w + 0.05, 0.10), 0.4,
+                                seg_u=8, seg_v=6, mat=PLASTIC)
+            bk.translate(s * (a[0] + 0.03), a[1], a[2] - 0.05)
+            out.append(bk)
+    return out
+
+
+def build() -> list[mk.Mesh]:
+    return ([facepiece()] + lens_and_frame() + [
+        mk.rounded_box("innenmaske", (0.72, 0.50, 0.42), 0.52,
+                       seg_u=16, seg_v=12, mat=INNER).translate(0, -0.32, 0.24),
+    ] + valve() + cartridges() + harness())
+
+
+def head_block() -> list[mk.Mesh]:
+    """Klassischer Roblox-Blockkopf (1.3 x 1.2 x 1.3 Studs) als Größenvergleich."""
+    skin = mk.Material("kopf", (0.92, 0.78, 0.22), spec=0.18, shine=16)
+    h = mk.rounded_box("kopf", (1.30, 1.20, 1.30), 0.16, seg_u=24, seg_v=16, mat=skin)
+    h.translate(0, 0.02, -0.34)
+    return [h]
+
+
+def main() -> int:
+    parts = build()
+    out_dir = ROOT / "models"
+    out_dir.mkdir(exist_ok=True)
+    info = mk.write_obj(out_dir / "respirator.obj", parts)
+    lo, hi = mk.bounds(parts)
+    print(f"  respirator.obj  {info['tris']} Dreiecke, {info['verts']} Eckpunkte, "
+          f"{info['materials']} Materialien")
+    print(f"  Maße (Studs)    B {hi[0]-lo[0]:.2f}  H {hi[1]-lo[1]:.2f}  "
+          f"T {hi[2]-lo[2]:.2f}")
+
+    views = [("front", 0.0, 0.05), ("dreiviertel", 0.72, 0.18),
+             ("seite", 1.50, 0.08), ("oben", 0.65, 0.72)]
+    paths = []
+    for nm, yaw, pitch in views:
+        p = r3.render(parts, out_dir / f"respirator_{nm}.png", size=(620, 620),
+                      yaw=yaw, pitch=pitch, fov=30, samples=3, margin=1.03)
+        paths.append(p)
+    r3.sheet(paths, out_dir / "respirator_uebersicht.png", cols=4)
+
+    r3.render(parts, out_dir / "respirator_gross.png", size=(1000, 1000),
+              yaw=0.62, pitch=0.16, fov=26, samples=3, margin=1.06)
+    r3.render(parts + head_block(), out_dir / "respirator_am_kopf.png",
+              size=(760, 760), yaw=0.72, pitch=0.16, fov=28, samples=3,
+              margin=1.06)
+    print("  4 Ansichten, respirator_uebersicht.png, respirator_gross.png, "
+          "respirator_am_kopf.png")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
