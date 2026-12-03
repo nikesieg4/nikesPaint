@@ -80,23 +80,23 @@ def _shape(m: mk.Mesh) -> None:
 def valve() -> list[mk.Mesh]:
     tilt, y, z = D(22), -0.52, 0.33
     out = []
-    h = mk.cylinder("ventilgehaeuse", 0.26, 0.225, 0.22, seg=24, mat=PLASTIC)
+    h = mk.cylinder("ventilgehaeuse", 0.205, 0.178, 0.19, seg=24, mat=PLASTIC)
     h.rotate(rx=D(90) + tilt).translate(0, y, z)
     out.append(h)
-    c = mk.cylinder("ventildeckel", 0.238, 0.20, 0.06, seg=24, mat=RUBBER_D)
+    c = mk.cylinder("ventildeckel", 0.188, 0.158, 0.055, seg=24, mat=RUBBER_D)
     c.rotate(rx=D(90) + tilt).translate(0, y - 0.042, z + 0.103)
     out.append(c)
-    for i, rad in enumerate((0.082, 0.152)):
-        r = mk.torus(f"ventilring{i}", rad, 0.014, 20, 6, mat=METAL)
+    for i, rad in enumerate((0.064, 0.119)):
+        r = mk.torus(f"ventilring{i}", rad, 0.011, 20, 6, mat=METAL)
         r.rotate(rx=D(90) + tilt).translate(0, y - 0.055, z + 0.132)
         out.append(r)
     for i in range(6):
-        sp = mk.rounded_box(f"ventilsteg{i}", (0.026, 0.026, 0.30), 0.5,
+        sp = mk.rounded_box(f"ventilsteg{i}", (0.021, 0.021, 0.235), 0.5,
                             seg_u=6, seg_v=4, mat=METAL)
         sp.rotate(rx=D(90)).rotate(rz=i * math.pi / 3).rotate(rx=tilt)
         sp.translate(0, y - 0.053, z + 0.130)
         out.append(sp)
-    cap = mk.cylinder("ventilkappe", 0.052, 0.042, 0.05, seg=18, mat=PLASTIC)
+    cap = mk.cylinder("ventilkappe", 0.042, 0.034, 0.045, seg=18, mat=PLASTIC)
     cap.rotate(rx=D(90) + tilt).translate(0, y - 0.062, z + 0.148)
     out.append(cap)
     return out
@@ -106,29 +106,29 @@ def cartridges() -> list[mk.Mesh]:
     out = []
     for side, s in (("l", 1.0), ("r", -1.0)):
         ang = D(-s * 38)
-        px, py, pz = s * 0.52, -0.30, 0.16
+        px, py, pz = s * 0.495, -0.28, 0.165
 
-        port = mk.cylinder(f"bajonett_{side}", 0.215, 0.195, 0.18, seg=18, mat=PLASTIC)
+        port = mk.cylinder(f"bajonett_{side}", 0.178, 0.160, 0.155, seg=18, mat=PLASTIC)
         port.rotate(rz=D(90)).rotate(ry=ang).translate(px, py, pz)
         out.append(port)
-        ring = mk.torus(f"bajonettring_{side}", 0.212, 0.026, 18, 6, mat=RUBBER_D)
+        ring = mk.torus(f"bajonettring_{side}", 0.176, 0.022, 18, 6, mat=RUBBER_D)
         ring.rotate(rz=D(90)).rotate(ry=ang).translate(
-            px + s * 0.072, py, pz - 0.055)
+            px + s * 0.062, py, pz - 0.047)
         out.append(ring)
 
         # flache Filterkassette, dünne Achse zur Maske hin
-        fx, fz = px + s * 0.195, pz - 0.148
-        cart = mk.rounded_box(f"filter_{side}", (0.21, 0.50, 0.56), 0.36,
+        fx, fz = px + s * 0.158, pz - 0.122
+        cart = mk.rounded_box(f"filter_{side}", (0.175, 0.40, 0.445), 0.36,
                               seg_u=18, seg_v=12, mat=FILTER)
         cart.rotate(ry=ang).translate(fx, py, fz)
         out.append(cart)
-        band = mk.rounded_box(f"filterband_{side}", (0.225, 0.075, 0.575), 0.36,
+        band = mk.rounded_box(f"filterband_{side}", (0.188, 0.060, 0.458), 0.36,
                               seg_u=12, seg_v=8, mat=FILTER_B)
-        band.rotate(ry=ang).translate(fx, py - 0.165, fz)
+        band.rotate(ry=ang).translate(fx, py - 0.132, fz)
         out.append(band)
-        rim = mk.rounded_box(f"filterkante_{side}", (0.235, 0.52, 0.09), 0.4,
+        rim = mk.rounded_box(f"filterkante_{side}", (0.196, 0.415, 0.072), 0.4,
                              seg_u=12, seg_v=8, mat=FILTER_B)
-        rim.rotate(ry=ang).translate(fx, py, fz + 0.255)
+        rim.rotate(ry=ang).translate(fx, py, fz + 0.203)
         out.append(rim)
     return out
 
@@ -144,7 +144,7 @@ def harness() -> list[mk.Mesh]:
 
     runs = [
         ("oben", (0.34, 0.66, 0.10), (0.16, 0.34, -1.02), (0.46, 0.46, 0.0), 0.085),
-        ("mitte", (0.56, 0.08, 0.00), (0.21, 0.10, -1.04), (0.78, 0.04, 0.0), 0.080),
+        ("mitte", (0.54, 0.08, 0.00), (0.21, 0.10, -1.04), (0.78, 0.04, 0.0), 0.080),
         ("unten", (0.44, -0.48, -0.02), (0.19, -0.16, -1.02), (0.70, -0.22, 0.0), 0.075),
     ]
     for nm, a, b, bow, w in runs:
@@ -163,8 +163,8 @@ def harness() -> list[mk.Mesh]:
 
 def build() -> list[mk.Mesh]:
     return ([facepiece()] + lens_and_frame() + [
-        mk.rounded_box("innenmaske", (0.72, 0.50, 0.42), 0.52,
-                       seg_u=16, seg_v=12, mat=INNER).translate(0, -0.32, 0.24),
+        mk.rounded_box("innenmaske", (0.66, 0.46, 0.33), 0.52,
+                       seg_u=16, seg_v=12, mat=INNER).translate(0, -0.30, 0.19),
     ] + valve() + cartridges() + harness())
 
 
@@ -183,6 +183,8 @@ def main() -> int:
     out_dir = ROOT / "models"
     out_dir.mkdir(exist_ok=True)
     info = mk.write_obj(out_dir / "respirator.obj", parts)
+    if info["flipped"]:
+        print(f"  Normalen gedreht bei: {', '.join(info['flipped'])}")
     lo, hi = mk.bounds(parts)
     print(f"  respirator.obj  {info['tris']} Dreiecke, {info['verts']} Eckpunkte, "
           f"{info['materials']} Materialien")

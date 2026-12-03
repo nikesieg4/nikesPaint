@@ -15,8 +15,8 @@ Das schreibt `respirator.obj` + `.mtl` und rendert die Ansichten daneben.
 | | |
 | --- | --- |
 | Datei | `respirator.obj` / `respirator.mtl` |
-| Dreiecke | 7.564 – unter Roblox' Grenze von 10.000 pro MeshPart |
-| Maße | 1,90 × 1,55 × 1,66 Studs (mit Filtern und Kopfspinne) |
+| Dreiecke | 7.540 – unter Roblox' Grenze von 10.000 pro MeshPart |
+| Maße | 1,69 × 1,51 × 1,64 Studs (mit Filtern und Kopfspinne) |
 | Maskenkörper | 1,24 Studs breit – passt auf den abgerundeten Roblox-Kopf (ca. 1,34 breit) |
 | Materialien | 9, getrennt nach Bauteil |
 

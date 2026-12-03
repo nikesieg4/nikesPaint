@@ -1,5 +1,15 @@
 # Änderungen
 
+## 1.3.1
+- Behoben: Die Flächen fast aller Grundkörper waren falsch herum gewickelt,
+  die Normalen zeigten nach innen. In Studio und Blender führte das zu
+  schwarzen oder verschwindenden Flächen. Der eigene Renderer hatte es
+  kaschiert, weil er Normalen zur Kamera dreht.
+- `write_obj` prüft jetzt jedes geschlossene Netz über sein signiertes
+  Volumen und dreht es notfalls, bevor es exportiert wird
+- Respirator: Ausatemventil und Filterkassetten verkleinert, Filter näher
+  an die Maske gerückt (Gesamtbreite 1,90 -> 1,69 Studs)
+
 ## 1.3.0
 - Neu: prozedurale 3D-Modelle. `tools/modelkit.py` baut Netze aus
   Grundkörpern und schreibt OBJ/MTL, `tools/render3d.py` rendert sie mit

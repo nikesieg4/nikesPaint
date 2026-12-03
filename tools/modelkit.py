@@ -142,14 +142,14 @@ def cylinder(name, r_bottom=0.5, r_top=0.5, height=1.0, seg=24,
     for i in range(seg):
         j = (i + 1) % seg
         a, b, c, d = i, j, seg + j, seg + i
-        faces += [[a, b, c], [a, c, d]]
+        faces += [[a, c, b], [a, d, c]]
     if caps:
         bi = len(verts)
         verts = np.vstack([verts, [[0, -height / 2, 0], [0, height / 2, 0]]])
         for i in range(seg):
             j = (i + 1) % seg
-            faces.append([bi, j, i])
-            faces.append([bi + 1, seg + i, seg + j])
+            faces.append([bi, i, j])
+            faces.append([bi + 1, seg + j, seg + i])
     return Mesh(name, verts, np.array(faces, dtype=int), mat)
 
 
@@ -271,13 +271,13 @@ def ellipsoid_disc(name, size=(1, 1, 1), round_=0.7, u_rad=1.0, v_rad=0.5,
     n = len(outer)
     for i in range(seg_t):
         j = (i + 1) % seg_t
-        faces.append([0, 1 + i, 1 + j])
+        faces.append([0, 1 + j, 1 + i])
     for r in range(seg_r - 1):
         b0 = 1 + r * seg_t
         b1 = 1 + (r + 1) * seg_t
         for i in range(seg_t):
             j = (i + 1) % seg_t
-            faces += [[b0 + i, b1 + i, b1 + j], [b0 + i, b1 + j, b0 + j]]
+            faces += [[b0 + i, b1 + j, b1 + i], [b0 + i, b0 + j, b1 + j]]
     if thickness <= 0:
         return Mesh(name, outer, np.array(faces, dtype=int), mat)
     inner = shell(swell - thickness)
@@ -288,7 +288,7 @@ def ellipsoid_disc(name, size=(1, 1, 1), round_=0.7, u_rad=1.0, v_rad=0.5,
     for i in range(seg_t):
         j = (i + 1) % seg_t
         a, b = last + i, last + j
-        rim += [[a, n + a, n + b], [a, n + b, b]]
+        rim += [[a, n + b, n + a], [a, b, n + b]]
     return Mesh(name, verts, np.vstack([f, f[:, ::-1] + n,
                                         np.array(rim, dtype=int)]), mat)
 
@@ -350,11 +350,11 @@ def arc_strap(name, p0, p1, bow=(0.0, 0.3, 0.0), width=0.09, thick=0.045,
             b = i * 4 + k2
             c = (i + 1) * 4 + k2
             d = (i + 1) * 4 + k
-            faces += [[a, b, c], [a, c, d]]
+            faces += [[a, c, b], [a, d, c]]
     for k in (1, 2):
-        faces.append([0, k + 1, k])
+        faces.append([0, k, k + 1])
         base = seg * 4
-        faces.append([base, base + k, base + k + 1])
+        faces.append([base, base + k + 1, base + k])
     return Mesh(name, verts, np.array(faces, dtype=int), mat)
 
 
@@ -373,7 +373,7 @@ def _grid_faces(rows, cols, wrap_u=False, wrap_v=False) -> np.ndarray:
             b = r * cols + c2
             d = r2 * cols + c
             e = r2 * cols + c2
-            faces += [[a, b, e], [a, e, d]]
+            faces += [[a, e, b], [a, d, e]]
     return np.array(faces, dtype=int)
 
 
@@ -390,7 +390,24 @@ def _dedupe(mesh: Mesh, tol=1e-6) -> Mesh:
 
 
 # ───────────────────────────── Export ─────────────────────────────
-def write_obj(path: str | Path, meshes: list[Mesh], scale: float = 1.0) -> dict:
+def signed_volume(mesh: Mesh) -> float:
+    v, f = mesh.verts, mesh.faces
+    return float(np.einsum("ij,ij->i", v[f[:, 0]],
+                           np.cross(v[f[:, 1]], v[f[:, 2]])).sum() / 6)
+
+
+def orient_outward(mesh: Mesh) -> bool:
+    """Dreht die Flächen eines geschlossenen Netzes nach außen.
+    Gibt True zurück, wenn gedreht wurde."""
+    if signed_volume(mesh) >= 0:
+        return False
+    mesh.faces = mesh.faces[:, ::-1].copy()
+    mesh._normals = None
+    return True
+
+
+def write_obj(path: str | Path, meshes: list[Mesh], scale: float = 1.0,
+              check: bool = True) -> dict:
     path = Path(path)
     mtl_path = path.with_suffix(".mtl")
     lines = [f"# {path.stem} – erzeugt mit modelkit.py",
@@ -398,6 +415,7 @@ def write_obj(path: str | Path, meshes: list[Mesh], scale: float = 1.0) -> dict:
     off = 1
     seen: dict[str, Material] = {}
     tris = 0
+    flipped = [m.name for m in meshes if check and orient_outward(m)]
     for m in meshes:
         mat = m.material or Material("default")
         seen.setdefault(mat.name, mat)
@@ -425,4 +443,4 @@ def write_obj(path: str | Path, meshes: list[Mesh], scale: float = 1.0) -> dict:
     path.write_text("\n".join(lines), encoding="utf-8")
     mtl_path.write_text("\n".join(m.mtl() for m in seen.values()), encoding="utf-8")
     return {"obj": path, "mtl": mtl_path, "tris": tris,
-            "verts": off - 1, "materials": len(seen)}
+            "verts": off - 1, "materials": len(seen), "flipped": flipped}
