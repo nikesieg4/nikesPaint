@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.5.1
+- Neu: `roblox/TeamWaehler.server.lua` und `.client.lua`. Knopf unten
+  links zum Testen: Team wählen, sofort als dieses Team respawnen. Die
+  Oberfläche baut sich im Code auf, die Teamliste kommt vom Server
+- Zugriff nur in Studio, für den Besitzer des Places und für eingetragene
+  UserIds; dazu eine Abklingzeit von einer Sekunde je Spieler
+
 ## 1.5.0
 - Neu: `roblox/TeamUniformen.server.lua`. Legt die Teams Executive,
   Medical, Laboratory und Containment an und kleidet Spieler beim

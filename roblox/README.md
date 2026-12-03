@@ -93,3 +93,51 @@ player.Team = game:GetService("Teams").Laboratory
 
 Soll Roblox beim Beitritt selbst verteilen, im Skript `autoZuweisen = true`
 beim gewünschten Team setzen.
+
+
+---
+
+## TeamWaehler (Testknopf)
+
+Blendet unten links einen Knopf ein, über den du ein Team wählst und sofort
+als dieses Team neu spawnst. Die Oberfläche baut sich selbst auf, du musst
+in Studio nichts zusammenklicken.
+
+### Einsetzen
+
+| Datei | Ablage | Typ |
+| --- | --- | --- |
+| `TeamWaehler.server.lua` | ServerScriptService | Script |
+| `TeamWaehler.client.lua` | StarterPlayer → StarterPlayerScripts | LocalScript |
+
+Das war's. Der Server legt das `RemoteEvent` selbst an, der Client holt sich
+die Teamliste von dort – neue Teams in `TeamUniformen` tauchen also
+automatisch als Knopf auf.
+
+**F2** blendet das Fenster ein und aus.
+
+### Wer den Knopf sieht
+
+* In **Studio** immer.
+* Im laufenden Spiel nur der **Besitzer des Places** und die UserIds, die
+  oben im Serverskript unter `ERLAUBTE_IDS` stehen.
+
+Das ist wichtig: ohne diese Sperre könnte jeder Spieler sein Team frei
+wechseln, denn ein Client kann jedes RemoteEvent auslösen. Der Server prüft
+deshalb bei **jedem** Aufruf, nicht nur beim Einblenden des Knopfs.
+
+Zusätzlich greift eine Abklingzeit von einer Sekunde je Spieler, damit sich
+niemand durch dauerndes Respawnen festhängt.
+
+Zum Abschalten vor der Veröffentlichung: `NUR_IN_STUDIO = true` setzen, oder
+beide Skripte einfach löschen.
+
+### Ablauf beim Klick
+
+1. Client schickt den Teamnamen an den Server.
+2. Server prüft Berechtigung, Namen und Abklingzeit.
+3. `player.Team` wird gesetzt, dann `player:LoadCharacter()`.
+4. Beim Spawnen greift `TeamUniformen` und zieht die Uniform an.
+
+Die Reihenfolge ist entscheidend: erst das Team, dann der Respawn. Sonst
+spawnt der Charakter noch im alten Team und bekommt die falsche Uniform.
