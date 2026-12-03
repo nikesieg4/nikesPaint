@@ -169,10 +169,12 @@ def build() -> list[mk.Mesh]:
 
 
 def head_block() -> list[mk.Mesh]:
-    """Klassischer Roblox-Blockkopf (1.3 x 1.2 x 1.3 Studs) als Größenvergleich."""
-    skin = mk.Material("kopf", (0.92, 0.78, 0.22), spec=0.18, shine=16)
-    h = mk.rounded_box("kopf", (1.30, 1.20, 1.30), 0.16, seg_u=24, seg_v=16, mat=skin)
-    h.translate(0, 0.02, -0.34)
+    """Vergleichskopf im Stil des klassischen Roblox-Kopfs: abgerundeter
+    Block, etwas breiter als hoch. Dient nur der Größenprobe und wird nicht
+    mit exportiert."""
+    skin = mk.Material("kopf", (0.92, 0.78, 0.22), spec=0.20, shine=18)
+    h = mk.rounded_box("kopf", (1.34, 1.22, 1.30), 0.46, seg_u=30, seg_v=20, mat=skin)
+    h.translate(0, 0.03, -0.32)
     return [h]
 
 
@@ -198,9 +200,10 @@ def main() -> int:
 
     r3.render(parts, out_dir / "respirator_gross.png", size=(1000, 1000),
               yaw=0.62, pitch=0.16, fov=26, samples=3, margin=1.06)
-    r3.render(parts + head_block(), out_dir / "respirator_am_kopf.png",
-              size=(760, 760), yaw=0.72, pitch=0.16, fov=28, samples=3,
-              margin=1.06)
+    for nm, yaw in (("am_kopf", 0.72), ("am_kopf_front", 0.08)):
+        r3.render(parts + head_block(), out_dir / f"respirator_{nm}.png",
+                  size=(700, 700), yaw=yaw, pitch=0.14, fov=28, samples=3,
+                  margin=1.05)
     print("  4 Ansichten, respirator_uebersicht.png, respirator_gross.png, "
           "respirator_am_kopf.png")
     return 0

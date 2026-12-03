@@ -17,7 +17,7 @@ Das schreibt `respirator.obj` + `.mtl` und rendert die Ansichten daneben.
 | Datei | `respirator.obj` / `respirator.mtl` |
 | Dreiecke | 7.564 – unter Roblox' Grenze von 10.000 pro MeshPart |
 | Maße | 1,90 × 1,55 × 1,66 Studs (mit Filtern und Kopfspinne) |
-| Maskenkörper | 1,24 Studs breit – passt auf den 1,30 breiten Blockkopf |
+| Maskenkörper | 1,24 Studs breit – passt auf den abgerundeten Roblox-Kopf (ca. 1,34 breit) |
 | Materialien | 9, getrennt nach Bauteil |
 
 Bauteile: Maskenkörper mit Dichtlippe, ovales Visier mit umlaufendem Rahmen,
@@ -35,6 +35,9 @@ Nackenplatte.
    `FaceFrontAttachment` setzen.
 4. Position feinjustieren: die Maske ist so gebaut, dass ihr Mittelpunkt auf
    Höhe der Augen liegt und die Vorderseite bei z ≈ +0,5 Studs sitzt.
+
+`respirator_passprobe.png` zeigt die Maske an einem Vergleichskopf. Der
+Vergleichskopf ist nur für diese Probe da und wird **nicht** mit exportiert.
 
 Das `.mtl` überträgt nur die Grundfarben. Für Roblox lohnt es sich, die Teile
 nach dem Import einzeln einzufärben oder eine Textur zu backen – besonders das
