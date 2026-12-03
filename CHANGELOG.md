@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.5.0
+- Neu: `roblox/TeamUniformen.server.lua`. Legt die Teams Executive,
+  Medical, Laboratory und Containment an und kleidet Spieler beim
+  Spawnen und beim Teamwechsel ein; Laboratory bekommt den Respirator
+  auf den Kopf
+- Zubehör wahlweise als Accessory oder als von Hand ausgerichtetes
+  Model, das über einen unsichtbaren `Kopfbezug` mit dem gemessenen
+  Versatz an den Kopf geschweißt wird
+
 ## 1.4.2
 - Behoben: Roblox Studio verweigerte den Import. Der OBJ-Export schrieb
   zwei verschiedene Flächenformate in dieselbe Datei – `f a/vt/vn` für
