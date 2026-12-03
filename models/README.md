@@ -16,7 +16,7 @@ Das schreibt `respirator.obj` + `.mtl` und rendert die Ansichten daneben.
 | --- | --- |
 | Datei | `respirator.obj` / `respirator.mtl` |
 | Dreiecke | 6.752 – unter Roblox' Grenze von 10.000 pro MeshPart |
-| Maße | 1,69 × 1,70 × 2,40 Studs (mit Kapuze und Kragen) |
+| Maße | 1,69 × 1,51 × 1,96 Studs |
 | Maskenkörper | 1,14 × 1,20 Studs – 91 % der Kopfbreite, 96 % der Kopfhöhe |
 | Kapuze | weiß, geschlossen, facettiert; die Maske wird darüber geschnallt |
 | Hautprobe | 0 sichtbare Pixel aus 72 Blickwinkeln |
@@ -109,12 +109,15 @@ Beide stehen im selben Koordinatensystem wie das Gesamtmodell. Zusammengesetzt
 ergeben sie es wieder. Als Startpunkt in Studio:
 
 ```
-Kapuze.Position = Head.Position + ( 0, -0.1205, +0.03  )
-Maske.Position  = Kapuze.Position + ( 0, +0.1000, -1.1452 )
+Kapuze.Position = Head.Position   + ( 0, -0.0300, +0.0400 )
+Maske.Position  = Kapuze.Position + ( 0, +0.0095, -0.7956 )
 ```
 
-Danach die Maske nach Geschmack verschieben. Sie überlappt die Kapuze um
-0,032 Studs, sitzt also auf dem Stoff auf und schwebt nicht davor.
+Danach die Maske nach Geschmack verschieben. In dieser Stellung steckt sie
+0,365 Studs tief in der Kapuze, der Saum legt sich also über den
+Maskenrand statt nur davorzustoßen. Geregelt wird das über `MASK_FWD`
+in `tools/make_respirator.py`: kleinere Werte schieben die Maske tiefer
+hinein.
 
 Die elf Materialien heißen: `gummi`, `gummi_dunkel`, `visier`, `kunststoff`,
 `metall`, `filter`, `filter_band`, `innenmaske`, `hoehlung`, `kapuze`,

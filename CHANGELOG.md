@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.4.1
+- Maske steckt jetzt 0,365 statt 0,045 Studs in der Kapuze, der Saum legt
+  sich also über den Maskenrand. Gesamttiefe dadurch 1,96 statt 2,28 Studs
+
 ## 1.4.0
 - Kapuze überarbeitet: Nacken- und Kragenschutz entfernt, Silhouette statt
   Kugelform (flacherer Scheitel, ausgestellter Hinterkopf, Schirm mit

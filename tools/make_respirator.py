@@ -270,7 +270,7 @@ def harness() -> list[mk.Mesh]:
 # Mit Kapuze sitzt die Maske auf dem Stoff statt auf der Haut, muss also
 # um die Stoffdicke nach vorn. Kapuzenoberfläche liegt 0.72 vor der
 # Kopfmitte, die nackte Haut 0.625.
-MASK_FWD = 0.02
+MASK_FWD = -0.30
 HOOD_STYLE = "facetten"   # "glatt" | "facetten" | "falten"
 
 
