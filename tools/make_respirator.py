@@ -150,27 +150,26 @@ def cartridges() -> list[mk.Mesh]:
     return out
 
 
-def hood() -> list[mk.Mesh]:
-    """Weiße Schutzkapuze: geschlossene Stoffhaube über dem Kopf, vorn zu
-    einer Mulde eingedrückt, in der die Maske sitzt. Unten ein Kragen."""
-    out = []
-    hx, hy, hz = HEAD_C
-    shell = mk.rounded_box("kapuze", (1.44, 1.46, 1.44), 0.62,
-                           seg_u=32, seg_v=20, mat=HOOD)
-    v = shell.verts
-    # hinten etwas flacher, damit die Haube am Kopf anliegt
-    back = v[:, 2] < -0.30
-    v[back, 2] *= 0.94
-    # Stoff fällt im Nacken leicht ein
-    v[:, 0] *= 1.0 - 0.06 * np.clip(-v[:, 2], 0, None)
-    shell._normals = None
-    # Kein Loch: die Maske wird über die geschlossene Kapuze geschnallt,
-    # so wie in der Referenz.
-    shell.translate(hx, hy, hz)
-    out.append(shell)
+def _hood_shell(name, size, round_, seg_u, seg_v, smooth=True) -> mk.Mesh:
+    """Grundform der Haube: oben flacher, hinten ausgestellt, zum Hals hin
+    enger. Das gibt die Silhouette einer Kapuze statt einer Kugel."""
+    m = mk.rounded_box(name, size, round_, seg_u=seg_u, seg_v=seg_v, mat=HOOD)
+    v = m.verts
+    top = np.clip(v[:, 1] / (size[1] / 2), 0, 1)
+    v[:, 1] -= 0.10 * size[1] / 2 * top ** 2          # Scheitel abflachen
+    back = np.clip(-v[:, 2] / (size[2] / 2), 0, 1)
+    v[:, 2] -= 0.13 * size[2] / 2 * back ** 2         # Hinterkopf ausstellen
+    v[:, 1] -= 0.06 * size[1] / 2 * back ** 2
+    low = np.clip(-v[:, 1] / (size[1] / 2), 0, 1)
+    v[:, 0] *= 1.0 - 0.17 * low ** 2                  # zum Hals enger
+    v[:, 2] *= 1.0 - 0.10 * low ** 2
+    m._normals = None
+    m.smooth = smooth
+    return m
 
-    # Saum um die Gesichtsöffnung, sitzt knapp hinter dem Maskenrand
-    # Kragen über dem Nacken, schmaler und höher als eine flache Scheibe
+
+def _hood_common(hx, hy, hz, out, seam=True):
+    """Kragen, Saum und Nackennaht – bei allen Varianten gleich."""
     collar = mk.cylinder("kapuzenkragen", r_bottom=0.80, r_top=0.66,
                          height=0.34, seg=24, caps=True, mat=HOOD)
     collar.translate(hx, hy - 0.78, hz - 0.03)
@@ -178,13 +177,66 @@ def hood() -> list[mk.Mesh]:
     hem = mk.torus("kragensaum", 0.795, 0.030, 24, 6, mat=HOOD_D)
     hem.translate(hx, hy - 0.945, hz - 0.03)
     out.append(hem)
+    if seam:
+        sm = mk.arc_strap("nackennaht", (hx, hy + 0.70, hz - 0.30),
+                          (hx, hy - 0.62, hz - 0.62),
+                          bow=(0.0, 0.0, -0.34), width=0.055, thick=0.030,
+                          seg=14, mat=HOOD_D)
+        out.append(sm)
 
-    # Falten im Nacken
-    for i, (ax, ay) in enumerate(((-0.34, 0.16), (0.34, 0.16), (0.0, -0.14))):
-        f = mk.rounded_box(f"kapuzenfalte{i}", (0.11, 0.42, 0.09), 0.5,
-                           seg_u=8, seg_v=6, mat=HOOD_D)
-        f.translate(hx + ax, hy + ay, hz - 0.70)
-        out.append(f)
+
+def hood(style: str = "falten") -> list[mk.Mesh]:
+    """Weiße Schutzkapuze. style: 'glatt' | 'facetten' | 'falten'."""
+    out: list[mk.Mesh] = []
+    hx, hy, hz = HEAD_C
+
+    if style == "facetten":
+        shell = _hood_shell("kapuze", (1.38, 1.44, 1.44), 0.52,
+                            seg_u=14, seg_v=9, smooth=False)
+    else:
+        shell = _hood_shell("kapuze", (1.38, 1.44, 1.44), 0.56,
+                            seg_u=30, seg_v=19)
+    shell.translate(hx, hy, hz)
+    out.append(shell)
+
+    # Schirm über der Gesichtsöffnung: harte Kante statt weicher Wölbung
+    brim = mk.ellipsoid_ring("kapuzenschirm", (1.38, 1.44, 1.44), 0.56,
+                             u_outer=0.88, v_outer=0.80,
+                             u_inner=0.64, v_inner=0.56, v_center=0.05,
+                             swell=1.07, thickness=0.11, seg_t=30, mat=HOOD)
+    brim.translate(hx, hy, hz)
+    brim.smooth = style != "facetten"
+    out.append(brim)
+    edge = mk.ellipsoid_ring("schirmkante", (1.38, 1.44, 1.44), 0.56,
+                             u_outer=0.90, v_outer=0.82,
+                             u_inner=0.84, v_inner=0.76, v_center=0.05,
+                             swell=1.085, thickness=0.05, seg_t=30, mat=HOOD_D)
+    edge.translate(hx, hy, hz)
+    out.append(edge)
+
+    if style == "falten":
+        # Stofffalten: flache Wülste vom Schirm über den Scheitel nach hinten
+        for i, (sx, y0, y1, bw) in enumerate((
+                (1, 0.46, 0.10, 0.30), (-1, 0.46, 0.10, 0.30),
+                (1, 0.10, -0.34, 0.26), (-1, 0.10, -0.34, 0.26),
+                (0, 0.66, 0.28, 0.22))):
+            f = mk.arc_strap(
+                f"falte{i}",
+                (hx + sx * 0.46, hy + y0, hz + 0.34),
+                (hx + sx * 0.30, hy + y1, hz - 0.74),
+                bow=(sx * bw, 0.10, 0.0), width=0.085, thick=0.034,
+                seg=16, mat=HOOD)
+            out.append(f)
+        # Zugkordel-Kanal rund um die Öffnung
+        for i in range(14):
+            a = i / 14 * 2 * math.pi
+            g = mk.rounded_box(f"raffung{i}", (0.07, 0.07, 0.10), 0.5,
+                               seg_u=6, seg_v=5, mat=HOOD_D)
+            g.translate(hx + 0.60 * math.cos(a), hy + 0.05 + 0.60 * math.sin(a),
+                        hz + 0.60)
+            out.append(g)
+
+    _hood_common(hx, hy, hz, out, seam=style != "facetten")
     return out
 
 
@@ -217,6 +269,7 @@ def harness() -> list[mk.Mesh]:
 # um die Stoffdicke nach vorn. Kapuzenoberfläche liegt 0.72 vor der
 # Kopfmitte, die nackte Haut 0.625.
 MASK_FWD = 0.06
+HOOD_STYLE = "facetten"   # "glatt" | "facetten" | "falten"
 
 
 def build_parts(with_hood: bool = True) -> tuple[list[mk.Mesh], list[mk.Mesh]]:
@@ -239,7 +292,7 @@ def build_parts(with_hood: bool = True) -> tuple[list[mk.Mesh], list[mk.Mesh]]:
         return mask + harness(), []
     for m in mask:
         m.translate(0, 0, MASK_FWD)
-    return mask, hood()
+    return mask, hood(HOOD_STYLE)
 
 
 def build(with_hood: bool = True) -> list[mk.Mesh]:
