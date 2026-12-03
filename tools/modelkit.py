@@ -358,6 +358,18 @@ def arc_strap(name, p0, p1, bow=(0.0, 0.3, 0.0), width=0.09, thick=0.045,
     return Mesh(name, verts, np.array(faces, dtype=int), mat)
 
 
+def punch_hole(mesh: Mesh, rx: float, ry: float, cx: float = 0.0,
+               cy: float = 0.0, front: float = 0.0) -> Mesh:
+    """Entfernt die Flächen, deren Mitte vorn (z > front) in einer Ellipse
+    liegt – ergibt eine Öffnung, zum Beispiel für ein Gesicht."""
+    v, f = mesh.verts, mesh.faces
+    mid = v[f].mean(axis=1)
+    inside = (((mid[:, 0] - cx) / rx) ** 2 + ((mid[:, 1] - cy) / ry) ** 2 < 1.0)
+    mesh.faces = f[~(inside & (mid[:, 2] > front))]
+    mesh._normals = None
+    return mesh
+
+
 def bounds(meshes: list[Mesh]) -> tuple[np.ndarray, np.ndarray]:
     allv = np.vstack([m.verts for m in meshes])
     return allv.min(axis=0), allv.max(axis=0)
@@ -406,16 +418,51 @@ def orient_outward(mesh: Mesh) -> bool:
     return True
 
 
+def write_atlas(path: str | Path, mats: list[Material], cell: int = 64,
+                cols: int = 4) -> tuple[Path, dict[str, tuple[float, float]]]:
+    """Schreibt eine Farbtafel: pro Material ein einfarbiges Feld.
+    Gibt die UV-Mitte jedes Feldes zurück, damit das Netz sie treffen kann."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from nikespaint import pngtools
+
+    rows = max(1, (len(mats) + cols - 1) // cols)
+    W, H = cols * cell, rows * cell
+    px = bytearray(W * H * 4)
+    uv: dict[str, tuple[float, float]] = {}
+    for i, m in enumerate(mats):
+        cx, cy = i % cols, i // cols
+        r, g, b = (max(0, min(255, int(round(c * 255)))) for c in m.color)
+        for y in range(cy * cell, (cy + 1) * cell):
+            o = (y * W + cx * cell) * 4
+            px[o:o + cell * 4] = bytes((r, g, b, 255)) * cell
+        u = (cx + 0.5) * cell / W
+        v = 1.0 - (cy + 0.5) * cell / H          # OBJ zählt v von unten
+        uv[m.name] = (u, v)
+    path = Path(path)
+    pngtools.write_rgba(path, W, H, px)
+    return path, uv
+
+
 def write_obj(path: str | Path, meshes: list[Mesh], scale: float = 1.0,
-              check: bool = True) -> dict:
+              check: bool = True, atlas: bool = True) -> dict:
     path = Path(path)
     mtl_path = path.with_suffix(".mtl")
     lines = [f"# {path.stem} – erzeugt mit modelkit.py",
              f"mtllib {mtl_path.name}", ""]
     off = 1
+    uv_off = 1
     seen: dict[str, Material] = {}
     tris = 0
     flipped = [m.name for m in meshes if check and orient_outward(m)]
+    for m in meshes:
+        seen.setdefault((m.material or Material("default")).name,
+                        m.material or Material("default"))
+    tex_path, uv = (None, {})
+    if atlas:
+        tex_path, uv = write_atlas(path.with_name(path.stem + "_textur.png"),
+                                   list(seen.values()))
+        lines.insert(2, f"# Farbtafel: {tex_path.name}")
     for m in meshes:
         mat = m.material or Material("default")
         seen.setdefault(mat.name, mat)
@@ -426,21 +473,35 @@ def write_obj(path: str | Path, meshes: list[Mesh], scale: float = 1.0,
         lines.append(f"usemtl {mat.name}")
         for v in m.verts * scale:
             lines.append(f"v {v[0]:.5f} {v[1]:.5f} {v[2]:.5f}")
+        if uv:
+            tu, tv = uv[mat.name]
+            lines.append(f"vt {tu:.6f} {tv:.6f}")
         vn = m.normals() if m.smooth else None
         if vn is not None:
             for q in vn:
                 lines.append(f"vn {q[0]:.5f} {q[1]:.5f} {q[2]:.5f}")
         lines.append("s 1" if m.smooth else "s off")
+        t_idx = uv_off if uv else None
         for f in m.faces:
             a, b, c = f + off
-            if vn is not None:
+            if vn is not None and t_idx:
+                lines.append(f"f {a}/{t_idx}/{a} {b}/{t_idx}/{b} {c}/{t_idx}/{c}")
+            elif vn is not None:
                 lines.append(f"f {a}//{a} {b}//{b} {c}//{c}")
             else:
                 lines.append(f"f {a} {b} {c}")
         off += len(m.verts)
+        if uv:
+            uv_off += 1
         tris += len(m.faces)
         lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
-    mtl_path.write_text("\n".join(m.mtl() for m in seen.values()), encoding="utf-8")
-    return {"obj": path, "mtl": mtl_path, "tris": tris,
+    mtl_body = []
+    for m in seen.values():
+        block = m.mtl()
+        if tex_path:
+            block += f"map_Kd {tex_path.name}\n"
+        mtl_body.append(block)
+    mtl_path.write_text("\n".join(mtl_body), encoding="utf-8")
+    return {"obj": path, "mtl": mtl_path, "tris": tris, "texture": tex_path,
             "verts": off - 1, "materials": len(seen), "flipped": flipped}

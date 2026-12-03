@@ -15,9 +15,10 @@ Das schreibt `respirator.obj` + `.mtl` und rendert die Ansichten daneben.
 | | |
 | --- | --- |
 | Datei | `respirator.obj` / `respirator.mtl` |
-| Dreiecke | 7.540 – unter Roblox' Grenze von 10.000 pro MeshPart |
-| Maße | 1,69 × 1,32 × 2,08 Studs (mit Filtern und Kopfspinne) |
+| Dreiecke | 6.752 – unter Roblox' Grenze von 10.000 pro MeshPart |
+| Maße | 1,69 × 1,70 × 2,40 Studs (mit Kapuze und Kragen) |
 | Maskenkörper | 1,14 × 1,20 Studs – 91 % der Kopfbreite, 96 % der Kopfhöhe |
+| Kapuze | weiß, geschlossen; die Maske wird darüber geschnallt |
 | Ausrichtung | Gesicht nach **−Z**, wie in Roblox |
 | Ursprung | auf dem **FaceFrontAttachment** |
 | Materialien | 9, getrennt nach Bauteil |
@@ -54,8 +55,31 @@ Darauf ist die Maske ausgelegt. Wer einen anderen Kopf benutzt, ändert
 3. Das Accessory in den Charakter ziehen. Roblox legt das Attachment des
    Handles auf das gleichnamige des Kopfes – die Maske sitzt dann von selbst
    richtig, ohne Nachschieben.
-4. Visier: am Teil `visier` die `Transparency` auf etwa 0,55 setzen.
-   Roblox übernimmt den Alphawert aus der MTL-Datei nicht.
+4. Visier: die `Transparency` auf etwa 0,55 setzen. Roblox übernimmt den
+   Alphawert aus der MTL-Datei nicht.
+
+### Farben – warum das Teil grau ankommt
+
+Ein `MeshPart` hat **genau eine** `Color`. Die Materialien aus der MTL-Datei
+übernimmt der Importer nicht, deshalb ist das Teil nach dem Import einfarbig
+grau. Zwei Wege:
+
+**Textur (empfohlen, eine einzige MeshPart).** Zum Modell gehört
+`respirator_textur.png` – eine Farbtafel, auf der jedes Material ein
+einfarbiges Feld hat. Die UV-Koordinaten im OBJ zeigen genau auf diese
+Felder.
+
+1. Die PNG über den Asset Manager hochladen (kostenlos), Asset-ID kopieren.
+2. Am MeshPart `TextureID` auf `rbxassetid://DEINE_ID` setzen.
+3. `Color` auf Weiß stellen, sonst färbt sie die Textur ein.
+
+**Einzelteile.** Im 3D-Importer die Option zum Zusammenfassen der Netze
+abschalten. Dann wird aus jedem der 32 Objekte im OBJ ein eigenes MeshPart,
+das du über `Color` einzeln einfärben kannst. Mehr Teile, dafür ohne Upload.
+
+Die elf Materialien heißen: `gummi`, `gummi_dunkel`, `visier`, `kunststoff`,
+`metall`, `filter`, `filter_band`, `innenmaske`, `hoehlung`, `kapuze`,
+`kapuze_dunkel`.
 
 `respirator_passprobe.png` zeigt die Maske an einem Vergleichskopf. Der
 Vergleichskopf ist nur für diese Probe da und wird **nicht** mit exportiert.

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.3.3
+- Respirator: weiße Schutzkapuze ergänzt, Maske wird darüber geschnallt
+- Kopfspinne entfällt mit Kapuze (wäre darunter unsichtbar), dadurch
+  Überstand hinter dem Kopf von 0,445 auf 0,230 Studs
+- Neu: Farbtafel. `write_obj` legt eine PNG mit einem einfarbigen Feld je
+  Material an und schreibt passende UV-Koordinaten – damit lässt sich das
+  Modell in Roblox mit einer einzigen MeshPart farbig darstellen
+- Neu: `punch_hole` in modelkit, `rbxm_read.py` liest Rig-Maße aus
+
 ## 1.3.2
 - Respirator auf den echten Rig ausgemessen: Kopf ist ein abgerundeter
   Block von 1,25 Studs. Die Maske war 117 % der Kopfhöhe und ist jetzt
