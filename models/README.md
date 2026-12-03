@@ -16,8 +16,10 @@ Das schreibt `respirator.obj` + `.mtl` und rendert die Ansichten daneben.
 | --- | --- |
 | Datei | `respirator.obj` / `respirator.mtl` |
 | Dreiecke | 7.540 – unter Roblox' Grenze von 10.000 pro MeshPart |
-| Maße | 1,69 × 1,51 × 1,64 Studs (mit Filtern und Kopfspinne) |
-| Maskenkörper | 1,24 Studs breit – passt auf den abgerundeten Roblox-Kopf (ca. 1,34 breit) |
+| Maße | 1,69 × 1,32 × 2,08 Studs (mit Filtern und Kopfspinne) |
+| Maskenkörper | 1,14 × 1,20 Studs – 91 % der Kopfbreite, 96 % der Kopfhöhe |
+| Ausrichtung | Gesicht nach **−Z**, wie in Roblox |
+| Ursprung | auf dem **FaceFrontAttachment** |
 | Materialien | 9, getrennt nach Bauteil |
 
 Bauteile: Maskenkörper mit Dichtlippe, ovales Visier mit umlaufendem Rahmen,
@@ -25,16 +27,35 @@ Innenmaske, Ausatemventil mit Gitter und Stegen, zwei Bajonettanschlüsse mit
 flachen Filterkassetten, Kopfspinne aus sechs Gurten, Schnallen und
 Nackenplatte.
 
+### Maße des Zielkopfs
+
+Aus dem Rig ausgelesen (`tools/rbxm_read.py`):
+
+| Eigenschaft | Wert |
+| --- | --- |
+| `Head.size` | 2 × 1 × 1 Studs, `shape = Block` |
+| `SpecialMesh.MeshType` | `Head`, `Scale` 1,25 |
+| gerenderte Kopfgröße | abgerundeter Block, ca. **1,25 Studs** Kantenlänge |
+| `HatAttachment` | (0, 0,6, 0) – Oberkante |
+| `FaceFrontAttachment` | (0, 0, **−0,6**) – das Gesicht zeigt nach −Z |
+
+Darauf ist die Maske ausgelegt. Wer einen anderen Kopf benutzt, ändert
+`HEAD` und `SHAPE` oben in `tools/make_respirator.py` und baut neu.
+
 ### In Roblox Studio einfügen
 
 1. **Modell → Einfügen → Datei importieren (3D Importer)**, `respirator.obj`
    auswählen.
-2. Im Importer prüfen, dass die Dreieckszahl akzeptiert wird, dann einfügen.
-3. Das Ergebnis ist ein `MeshPart`. Für ein Zubehörteil ein `Accessory`
-   anlegen, das MeshPart als `Handle` hineinlegen und ein `Attachment` namens
-   `FaceFrontAttachment` setzen.
-4. Position feinjustieren: die Maske ist so gebaut, dass ihr Mittelpunkt auf
-   Höhe der Augen liegt und die Vorderseite bei z ≈ +0,5 Studs sitzt.
+2. Das Ergebnis ist ein `MeshPart`. Daraus ein Zubehörteil bauen:
+   * `Accessory` anlegen, das MeshPart hineinziehen und in **`Handle`**
+     umbenennen.
+   * Im `Handle` ein `Attachment` anlegen, es **`FaceFrontAttachment`**
+     nennen und seine `CFrame` auf **(0, 0, 0)** lassen.
+3. Das Accessory in den Charakter ziehen. Roblox legt das Attachment des
+   Handles auf das gleichnamige des Kopfes – die Maske sitzt dann von selbst
+   richtig, ohne Nachschieben.
+4. Visier: am Teil `visier` die `Transparency` auf etwa 0,55 setzen.
+   Roblox übernimmt den Alphawert aus der MTL-Datei nicht.
 
 `respirator_passprobe.png` zeigt die Maske an einem Vergleichskopf. Der
 Vergleichskopf ist nur für diese Probe da und wird **nicht** mit exportiert.

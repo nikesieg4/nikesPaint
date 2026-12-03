@@ -1,5 +1,18 @@
 # Änderungen
 
+## 1.3.2
+- Respirator auf den echten Rig ausgemessen: Kopf ist ein abgerundeter
+  Block von 1,25 Studs. Die Maske war 117 % der Kopfhöhe und ist jetzt
+  96 %, bei 91 % der Kopfbreite
+- Behoben: Das Modell zeigte nach +Z, in Roblox zeigt das Gesicht nach
+  −Z. Es war also um 180 Grad verdreht
+- Ursprung liegt jetzt auf dem FaceFrontAttachment, damit das Accessory
+  ohne Nachschieben sitzt
+- Kopfspinne reicht jetzt bis hinter den Kopf statt mittendrin zu enden
+- Neu: `tools/rbxm_read.py` liest Roblox-Modelldateien (.rbxm) und gibt
+  Klassen, Instanzen und Eigenschaften aus – damit wurden die Maße
+  ermittelt
+
 ## 1.3.1
 - Behoben: Die Flächen fast aller Grundkörper waren falsch herum gewickelt,
   die Normalen zeigten nach innen. In Studio und Blender führte das zu

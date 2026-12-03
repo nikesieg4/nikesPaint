@@ -23,9 +23,19 @@ import render3d as r3          # noqa: E402
 
 D = math.radians
 
+# Maße des Zielkopfs, ausgelesen aus dem Rig (Part "Head" size (2,1,1),
+# SpecialMesh MeshType=Head Scale 1.25, HatAttachment bei y=+0.6):
+# gerendert ist der Kopf ein abgerundeter Block von 1.25 Studs Kantenlänge.
+HEAD = 1.25
+# In Roblox zeigt das Gesicht nach -Z (FaceFrontAttachment bei (0,0,-0.6)).
+# Gebaut wird nach +Z, to_roblox() dreht am Ende.
+FACE_FRONT = 0.6
+
 # Grundform der Maske – Visier und Rahmen teilen sie, damit alles bündig sitzt
-SHAPE = (1.24, 1.46, 0.94)
+SHAPE = (1.26, 1.20, 0.92)
 ROUND = 0.76
+# Punkt, der auf dem FaceFrontAttachment des Kopfes liegen soll
+MOUNT = (0.0, 0.0, -0.295)
 
 RUBBER = mk.Material("gummi", (0.100, 0.106, 0.118), spec=0.22, shine=18)
 RUBBER_D = mk.Material("gummi_dunkel", (0.058, 0.062, 0.070), spec=0.18, shine=15)
@@ -78,7 +88,7 @@ def _shape(m: mk.Mesh) -> None:
 
 
 def valve() -> list[mk.Mesh]:
-    tilt, y, z = D(22), -0.52, 0.33
+    tilt, y, z = D(22), -0.435, 0.325
     out = []
     h = mk.cylinder("ventilgehaeuse", 0.205, 0.178, 0.19, seg=24, mat=PLASTIC)
     h.rotate(rx=D(90) + tilt).translate(0, y, z)
@@ -106,7 +116,7 @@ def cartridges() -> list[mk.Mesh]:
     out = []
     for side, s in (("l", 1.0), ("r", -1.0)):
         ang = D(-s * 38)
-        px, py, pz = s * 0.495, -0.28, 0.165
+        px, py, pz = s * 0.495, -0.235, 0.162
 
         port = mk.cylinder(f"bajonett_{side}", 0.178, 0.160, 0.155, seg=18, mat=PLASTIC)
         port.rotate(rz=D(90)).rotate(ry=ang).translate(px, py, pz)
@@ -139,13 +149,13 @@ def harness() -> list[mk.Mesh]:
     # dessen Hinterkante bei z = -0.99 liegt.
     plate = mk.rounded_box("nackenplatte", (0.52, 0.44, 0.13), 0.45,
                            seg_u=16, seg_v=10, mat=STRAP)
-    plate.translate(0, 0.06, -1.06)
+    plate.translate(0, 0.05, -1.50)
     out.append(plate)
 
     runs = [
-        ("oben", (0.34, 0.66, 0.10), (0.16, 0.34, -1.02), (0.46, 0.46, 0.0), 0.085),
-        ("mitte", (0.54, 0.08, 0.00), (0.21, 0.10, -1.04), (0.78, 0.04, 0.0), 0.080),
-        ("unten", (0.44, -0.48, -0.02), (0.19, -0.16, -1.02), (0.70, -0.22, 0.0), 0.075),
+        ("oben", (0.33, 0.545, 0.10), (0.15, 0.30, -1.45), (0.50, 0.44, 0.0), 0.085),
+        ("mitte", (0.53, 0.065, 0.00), (0.19, 0.08, -1.47), (0.82, 0.03, 0.0), 0.080),
+        ("unten", (0.43, -0.395, -0.02), (0.17, -0.13, -1.45), (0.74, -0.18, 0.0), 0.075),
     ]
     for nm, a, b, bow, w in runs:
         for side, s in (("l", 1.0), ("r", -1.0)):
@@ -164,8 +174,18 @@ def harness() -> list[mk.Mesh]:
 def build() -> list[mk.Mesh]:
     return ([facepiece()] + lens_and_frame() + [
         mk.rounded_box("innenmaske", (0.66, 0.46, 0.33), 0.52,
-                       seg_u=16, seg_v=12, mat=INNER).translate(0, -0.30, 0.19),
+                       seg_u=16, seg_v=12, mat=INNER).translate(0, -0.25, 0.185),
     ] + valve() + cartridges() + harness())
+
+
+def to_roblox(parts: list[mk.Mesh]) -> list[mk.Mesh]:
+    """Dreht das Modell in die Roblox-Ausrichtung (Gesicht nach -Z) und legt
+    den Ursprung auf den Punkt, der am FaceFrontAttachment sitzt."""
+    mx, my, mz = MOUNT
+    for m in parts:
+        m.rotate(ry=math.pi)              # +Z -> -Z
+        m.translate(mx, -my, mz)          # gedrehter Montagepunkt -> Ursprung
+    return parts
 
 
 def head_block() -> list[mk.Mesh]:
@@ -173,13 +193,13 @@ def head_block() -> list[mk.Mesh]:
     Block, etwas breiter als hoch. Dient nur der Größenprobe und wird nicht
     mit exportiert."""
     skin = mk.Material("kopf", (0.92, 0.78, 0.22), spec=0.20, shine=18)
-    h = mk.rounded_box("kopf", (1.34, 1.22, 1.30), 0.46, seg_u=30, seg_v=20, mat=skin)
-    h.translate(0, 0.03, -0.32)
+    h = mk.rounded_box("kopf", (HEAD, HEAD, HEAD), 0.46, seg_u=30, seg_v=20, mat=skin)
+    h.translate(0, 0, FACE_FRONT)         # Kopfmitte 0.6 hinter dem Gesicht
     return [h]
 
 
 def main() -> int:
-    parts = build()
+    parts = to_roblox(build())
     out_dir = ROOT / "models"
     out_dir.mkdir(exist_ok=True)
     info = mk.write_obj(out_dir / "respirator.obj", parts)
@@ -190,9 +210,16 @@ def main() -> int:
           f"{info['materials']} Materialien")
     print(f"  Maße (Studs)    B {hi[0]-lo[0]:.2f}  H {hi[1]-lo[1]:.2f}  "
           f"T {hi[2]-lo[2]:.2f}")
+    body = [m for m in parts if m.name == "maskenkoerper"][0]
+    bl, bh = body.verts.min(axis=0), body.verts.max(axis=0)
+    print(f"  Maskenkörper    B {bh[0]-bl[0]:.2f} ({(bh[0]-bl[0])/HEAD*100:.0f} % "
+          f"der Kopfbreite)  H {bh[1]-bl[1]:.2f} "
+          f"({(bh[1]-bl[1])/HEAD*100:.0f} % der Kopfhöhe)")
+    print(f"  Ursprung        auf FaceFrontAttachment, Gesicht nach -Z")
 
-    views = [("front", 0.0, 0.05), ("dreiviertel", 0.72, 0.18),
-             ("seite", 1.50, 0.08), ("oben", 0.65, 0.72)]
+    P = math.pi                                   # Gesicht zeigt nach -Z
+    views = [("front", P, 0.05), ("dreiviertel", P - 0.72, 0.18),
+             ("seite", P - 1.50, 0.08), ("oben", P - 0.65, 0.72)]
     paths = []
     for nm, yaw, pitch in views:
         p = r3.render(parts, out_dir / f"respirator_{nm}.png", size=(620, 620),
@@ -201,8 +228,8 @@ def main() -> int:
     r3.sheet(paths, out_dir / "respirator_uebersicht.png", cols=4)
 
     r3.render(parts, out_dir / "respirator_gross.png", size=(1000, 1000),
-              yaw=0.62, pitch=0.16, fov=26, samples=3, margin=1.06)
-    for nm, yaw in (("am_kopf", 0.72), ("am_kopf_front", 0.08)):
+              yaw=P - 0.62, pitch=0.16, fov=26, samples=3, margin=1.06)
+    for nm, yaw in (("am_kopf", P - 0.72), ("am_kopf_front", P - 0.08)):
         r3.render(parts + head_block(), out_dir / f"respirator_{nm}.png",
                   size=(700, 700), yaw=yaw, pitch=0.14, fov=28, samples=3,
                   margin=1.05)
