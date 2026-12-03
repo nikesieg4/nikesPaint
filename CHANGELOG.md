@@ -1,5 +1,16 @@
 # Änderungen
 
+## 1.4.0
+- Kapuze überarbeitet: Nacken- und Kragenschutz entfernt, Silhouette statt
+  Kugelform (flacherer Scheitel, ausgestellter Hinterkopf, Schirm mit
+  harter Kante um die Gesichtsöffnung)
+- Facettierte Bauart ist jetzt Voreinstellung, mit leicht unregelmäßigen
+  Flächen – die lesen sich als Knitterfalten. 750 statt 2.060 Dreiecke
+- `HOOD_STYLE` schaltet zwischen `facetten`, `glatt` und `falten`
+- `check_coverage()` prüft automatisch, ob vom Kopf noch etwas zu sehen
+  ist: Signalfarbe, 72 Blickwinkel, Pixelzählung. Ergebnis null
+- Maske überlappt die Kapuze jetzt um 0,045 statt 0,005 Studs
+
 ## 1.3.4
 - Respirator zusätzlich als zwei Teile: `respirator_maske.obj` und
   `respirator_kapuze.obj`, jeweils mit eigener Farbtafel, zum getrennten

@@ -18,7 +18,8 @@ Das schreibt `respirator.obj` + `.mtl` und rendert die Ansichten daneben.
 | Dreiecke | 6.752 – unter Roblox' Grenze von 10.000 pro MeshPart |
 | Maße | 1,69 × 1,70 × 2,40 Studs (mit Kapuze und Kragen) |
 | Maskenkörper | 1,14 × 1,20 Studs – 91 % der Kopfbreite, 96 % der Kopfhöhe |
-| Kapuze | weiß, geschlossen; die Maske wird darüber geschnallt |
+| Kapuze | weiß, geschlossen, facettiert; die Maske wird darüber geschnallt |
+| Hautprobe | 0 sichtbare Pixel aus 72 Blickwinkeln |
 | Ausrichtung | Gesicht nach **−Z**, wie in Roblox |
 | Ursprung | auf dem **FaceFrontAttachment** |
 | Materialien | 9, getrennt nach Bauteil |
@@ -77,6 +78,23 @@ Felder.
 abschalten. Dann wird aus jedem der 32 Objekte im OBJ ein eigenes MeshPart,
 das du über `Color` einzeln einfärben kannst. Mehr Teile, dafür ohne Upload.
 
+### Form der Kapuze
+
+`HOOD_STYLE` oben in `tools/make_respirator.py` schaltet die Bauart um:
+
+| Wert | Dreiecke | Wirkung |
+| --- | --- | --- |
+| `facetten` | 750 | flach schattierte, leicht unregelmäßige Flächen – lesen sich als Knitterfalten und passen zu Robloxʼ kantigem Stil. **Voreinstellung.** |
+| `glatt` | 2.060 | weich schattiert, wirkt eher wie Kunststoff |
+| `falten` | 3.392 | glatt plus aufgelegte Wülste; die Falten gehen im weichen Verlauf unter |
+
+Die Unregelmäßigkeit der Facetten kommt aus einem festen Zufallsstartwert,
+das Modell ist also bei jedem Bauen identisch.
+
+Einen Nacken- oder Kragenschutz gibt es nicht mehr: die Haube endet knapp
+unter dem Kopf. `check_coverage()` rendert den Kopf dafür in Signalfarbe aus
+72 Blickwinkeln und zählt, ob noch etwas davon zu sehen ist – aktuell null.
+
 ### Als zwei Teile
 
 Neben dem Gesamtmodell liegen Maske und Kapuze einzeln bereit, damit sich
@@ -85,7 +103,7 @@ beides in Studio getrennt ausrichten lässt:
 | Datei | Dreiecke | Textur |
 | --- | --- | --- |
 | `respirator_maske.obj` | 4.912 | `respirator_maske_textur.png` |
-| `respirator_kapuze.obj` | 1.840 | `respirator_kapuze_textur.png` |
+| `respirator_kapuze.obj` | 750 | `respirator_kapuze_textur.png` |
 
 Beide stehen im selben Koordinatensystem wie das Gesamtmodell. Zusammengesetzt
 ergeben sie es wieder. Als Startpunkt in Studio:

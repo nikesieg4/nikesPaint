@@ -161,22 +161,23 @@ def _hood_shell(name, size, round_, seg_u, seg_v, smooth=True) -> mk.Mesh:
     v[:, 2] -= 0.13 * size[2] / 2 * back ** 2         # Hinterkopf ausstellen
     v[:, 1] -= 0.06 * size[1] / 2 * back ** 2
     low = np.clip(-v[:, 1] / (size[1] / 2), 0, 1)
-    v[:, 0] *= 1.0 - 0.17 * low ** 2                  # zum Hals enger
-    v[:, 2] *= 1.0 - 0.10 * low ** 2
+    v[:, 0] *= 1.0 - 0.05 * low ** 2                  # nur leicht enger:
+    v[:, 2] *= 1.0 - 0.03 * low ** 2                  # der Kopf muss drin bleiben
+    if not smooth:
+        # Unregelmäßige Facetten lesen sich wie zerknitterter Stoff,
+        # gleichmäßige wie ein Polyeder. Fester Startwert, damit das
+        # Modell reproduzierbar bleibt.
+        rng = np.random.default_rng(7)
+        r = np.linalg.norm(v, axis=1, keepdims=True)
+        v += (v / np.maximum(r, 1e-9)) * rng.normal(0, 0.022, (len(v), 1))
+        v += rng.normal(0, 0.012, v.shape)
     m._normals = None
     m.smooth = smooth
     return m
 
 
 def _hood_common(hx, hy, hz, out, seam=True):
-    """Kragen, Saum und Nackennaht – bei allen Varianten gleich."""
-    collar = mk.cylinder("kapuzenkragen", r_bottom=0.80, r_top=0.66,
-                         height=0.34, seg=24, caps=True, mat=HOOD)
-    collar.translate(hx, hy - 0.78, hz - 0.03)
-    out.append(collar)
-    hem = mk.torus("kragensaum", 0.795, 0.030, 24, 6, mat=HOOD_D)
-    hem.translate(hx, hy - 0.945, hz - 0.03)
-    out.append(hem)
+    """Nur noch die Nackennaht – Kragen und Nackenschutz sind entfallen."""
     if seam:
         sm = mk.arc_strap("nackennaht", (hx, hy + 0.70, hz - 0.30),
                           (hx, hy - 0.62, hz - 0.62),
@@ -191,27 +192,28 @@ def hood(style: str = "falten") -> list[mk.Mesh]:
     hx, hy, hz = HEAD_C
 
     if style == "facetten":
-        shell = _hood_shell("kapuze", (1.38, 1.44, 1.44), 0.52,
-                            seg_u=14, seg_v=9, smooth=False)
+        shell = _hood_shell("kapuze", (1.44, 1.56, 1.50), 0.52,
+                            seg_u=15, seg_v=10, smooth=False)
     else:
-        shell = _hood_shell("kapuze", (1.38, 1.44, 1.44), 0.56,
+        shell = _hood_shell("kapuze", (1.44, 1.56, 1.50), 0.56,
                             seg_u=30, seg_v=19)
     shell.translate(hx, hy, hz)
     out.append(shell)
 
     # Schirm über der Gesichtsöffnung: harte Kante statt weicher Wölbung
-    brim = mk.ellipsoid_ring("kapuzenschirm", (1.38, 1.44, 1.44), 0.56,
+    brim = mk.ellipsoid_ring("kapuzenschirm", (1.44, 1.56, 1.50), 0.56,
                              u_outer=0.88, v_outer=0.80,
                              u_inner=0.64, v_inner=0.56, v_center=0.05,
                              swell=1.07, thickness=0.11, seg_t=30, mat=HOOD)
     brim.translate(hx, hy, hz)
     brim.smooth = style != "facetten"
     out.append(brim)
-    edge = mk.ellipsoid_ring("schirmkante", (1.38, 1.44, 1.44), 0.56,
+    edge = mk.ellipsoid_ring("schirmkante", (1.44, 1.56, 1.50), 0.56,
                              u_outer=0.90, v_outer=0.82,
                              u_inner=0.84, v_inner=0.76, v_center=0.05,
                              swell=1.085, thickness=0.05, seg_t=30, mat=HOOD_D)
     edge.translate(hx, hy, hz)
+    edge.smooth = style != "facetten"
     out.append(edge)
 
     if style == "falten":
@@ -268,7 +270,7 @@ def harness() -> list[mk.Mesh]:
 # Mit Kapuze sitzt die Maske auf dem Stoff statt auf der Haut, muss also
 # um die Stoffdicke nach vorn. Kapuzenoberfläche liegt 0.72 vor der
 # Kopfmitte, die nackte Haut 0.625.
-MASK_FWD = 0.06
+MASK_FWD = 0.02
 HOOD_STYLE = "facetten"   # "glatt" | "facetten" | "falten"
 
 
@@ -318,6 +320,31 @@ def head_block() -> list[mk.Mesh]:
     h = mk.rounded_box("kopf", (HEAD, HEAD, HEAD), 0.46, seg_u=30, seg_v=20, mat=skin)
     h.translate(0, 0, FACE_FRONT)         # Kopfmitte 0.6 hinter dem Gesicht
     return [h]
+
+
+def check_coverage(mask, hd, views=24, size=300) -> int:
+    """Rendert den Kopf in Signalfarbe aus vielen Richtungen und zählt die
+    Pixel, auf denen er zu sehen ist. 0 heißt: keine Haut mehr sichtbar."""
+    import numpy as _np
+    from PIL import Image
+
+    head = head_block()
+    head[0].material = mk.Material("probe", (1.0, 0.0, 1.0), spec=0.0, shine=1)
+    tmp = Path("/tmp/_cov.png")
+    worst, total = 0, 0
+    for i in range(views):
+        yaw = 2 * math.pi * i / views
+        for pitch in (-0.55, 0.0, 0.55):
+            r3.render(mask + hd + head, tmp, size=(size, size), yaw=yaw,
+                      pitch=pitch, fov=32, samples=1, margin=1.02,
+                      vignette=0.0)
+            a = _np.asarray(Image.open(tmp).convert("RGB")).astype(int)
+            hit = int(((a[:, :, 0] > 150) & (a[:, :, 1] < 90)
+                       & (a[:, :, 2] > 150)).sum())
+            total += hit
+            worst = max(worst, hit)
+    tmp.unlink(missing_ok=True)
+    return total, worst
 
 
 def _centre(meshes):
